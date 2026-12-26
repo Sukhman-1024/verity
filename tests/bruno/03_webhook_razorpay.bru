@@ -1,0 +1,25 @@
+meta {
+  name: Razorpay Webhook Signature Test
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/webhooks/razorpay
+  body: json
+  auth: none
+}
+
+headers {
+  X-Razorpay-Signature: PLACEHOLDER_HMAC_SHA256_HEX
+  X-Razorpay-Event-Id: evt_placeholder_001
+}
+
+body:json {
+  {
+    "event": "subscription.activated",
+    "payload": {
+      "subscription": { "entity": { "id": "sub_placeholder" } }
+    }
+  }
+}

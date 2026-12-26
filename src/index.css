@@ -1,0 +1,407 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: light;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: #f6f4ef;
+    color: #111318;
+    font-family: "Geist", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.012em;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1,
+  h2 {
+    letter-spacing: -0.03em;
+  }
+
+  .font-mono {
+    font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid rgba(17, 19, 24, 0.35);
+    outline-offset: 2px;
+  }
+}
+
+/* Minimal scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(17, 19, 24, 0.14);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(17, 19, 24, 0.26);
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide-in {
+  animation: fadeSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-stagger-in {
+  animation: fadeSlideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Halo Arch Hero animated editorial ink underlines */
+.hah-u {
+  position: relative;
+  display: inline-block;
+  text-decoration: none;
+  color: #111318;
+}
+
+.hah-u::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.06em;
+  height: 1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(217, 119, 6, 0.8), rgba(255, 122, 69, 0.85));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--u-delay, 0ms);
+}
+
+.hah-u.is-drawn::after {
+  transform: scaleX(1);
+}
+
+.hah-bar .hah-u {
+  color: #ffffff;
+}
+
+.hah-bar .hah-u::after {
+  background: linear-gradient(90deg, rgba(255, 149, 102, 0.96), rgba(251, 191, 36, 0.92));
+}
+
+.hah-lens-ink {
+  color: rgba(255, 255, 255, 0.72);
+  filter: drop-shadow(0 1px 1.5px rgba(17, 19, 24, 0.42));
+}
+
+.hah-lens-glass-rim {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+@keyframes hahScanShimmer {
+  0%,
+  100% {
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+.hah-scanning-shimmer {
+  animation: hahScanShimmer 0.7s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-slide-in,
+  .animate-stagger-in,
+  .hah-scanning-shimmer {
+    animation: none !important;
+  }
+
+  .hah-u::after {
+    transition: none !important;
+  }
+}
+
+/* ── Tool Finder Dark Sanctuary micro-motion (GPU transform/opacity only) ── */
+@keyframes tfScanSweep {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(380%, 0, 0);
+  }
+}
+
+@keyframes tfSignalRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+@keyframes tfSignalDotPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 1;
+  }
+}
+
+@keyframes tfMatrixScan {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  82% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.tf-scan-sweep {
+  animation: tfScanSweep 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.tf-signal-ring {
+  animation: tfSignalRing 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.tf-signal-dot-pulse {
+  animation: tfSignalDotPulse 2.4s ease-in-out infinite;
+}
+
+.tf-matrix-scan {
+  animation: tfMatrixScan 1.3s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+}
+
+@keyframes tfApertureGlint {
+  0% {
+    transform: translate3d(0, -140%, 0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  75% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(0, 420%, 0);
+    opacity: 0;
+  }
+}
+
+.tf-aperture-glint {
+  animation: tfApertureGlint 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes tfWaveguidePulse {
+  0% {
+    stroke-dashoffset: 684;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tfNoiseTagDrift {
+  0% {
+    transform: translate3d(-12px, -50%, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  72% {
+    opacity: 0.65;
+  }
+  92% {
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(360px, -50%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes tfTracePacket {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(340%, 0, 0);
+  }
+}
+
+@keyframes tfPipelineEnter {
+  from {
+    transform: scaleX(0.92);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tfDividerExpand {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tfDeckLeftEnter {
+  from {
+    transform: translate3d(18px, 0, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes tfDeckRightEnter {
+  from {
+    transform: translate3d(-18px, 0, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+.tf-waveguide-pulse {
+  animation: tfWaveguidePulse 3.2s linear infinite;
+}
+
+.tf-noise-tag-drift {
+  animation: tfNoiseTagDrift 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.tf-trace-packet {
+  animation: tfTracePacket 4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.tf-pipeline-enter {
+  transform-origin: center center;
+  animation: tfPipelineEnter 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tf-divider-expand {
+  transform-origin: center center;
+  animation: tfDividerExpand 650ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.tf-deck-left {
+  animation: tfDeckLeftEnter 600ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.tf-deck-right {
+  animation: tfDeckRightEnter 600ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.tf-anim-paused {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tf-scan-sweep,
+  .tf-signal-ring,
+  .tf-signal-dot-pulse,
+  .tf-matrix-scan,
+  .tf-aperture-glint,
+  .tf-waveguide-pulse,
+  .tf-noise-tag-drift,
+  .tf-trace-packet,
+  .tf-pipeline-enter,
+  .tf-divider-expand,
+  .tf-deck-left,
+  .tf-deck-right {
+    animation: none !important;
+  }
+}
+
+/* Sprint S4: Lightweight pure-CSS archival backdrop fallback (mobile <768px & reduced-motion) */
+.hah-css-fallback {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 18%, rgba(223, 138, 102, 0.14), transparent 68%),
+    radial-gradient(ellipse 75% 45% at 50% 0%, rgba(255, 255, 255, 0.72), transparent 62%),
+    linear-gradient(180deg, #F6F4EF 0%, #EFECE5 100%);
+}
+.hah-css-fallback-dark {
+  background:
+    radial-gradient(ellipse 85% 50% at 50% 22%, rgba(255, 255, 255, 0.05), transparent 65%),
+    linear-gradient(180deg, #07080B 0%, #0A0B0F 100%);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgba(17, 19, 24, 0.45);
+  outline-offset: 2px;
+}

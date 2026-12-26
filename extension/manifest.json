@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Verity — Zero-Block Audit Relay",
+  "version": "1.0.0",
+  "description": "Audit the active public YouTube, Instagram, X, or Reddit tab in Verity without sharing cookies or login tokens.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "externally_connectable": {
+    "matches": [
+      "https://verity.app/*",
+      "http://localhost:5173/*",
+      "http://127.0.0.1:5173/*"
+    ]
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Audit This Tab with Verity",
+    "default_popup": "popup.html"
+  }
+}

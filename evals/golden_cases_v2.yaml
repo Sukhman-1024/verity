@@ -1,0 +1,54 @@
+description: Verity Extended Golden Evaluation Dataset v2 (26 additional cases; 36 total with promptfooconfig.yaml)
+tests:
+  - description: "11. Hinglish soft brand integration (undisclosed)"
+    vars: { case_id: "11_hinglish_soft_promo", category: "hinglish", expected_promo_flag: true, caption: "Yaar ye app life-saver hai, link bio mein hai" }
+  - description: "12. Hinglish honest teardown with zero affiliate"
+    vars: { case_id: "12_hinglish_organic", category: "hinglish", expected_promo_flag: false, caption: "Is phone ka camera hype se kaafi weak nikla" }
+  - description: "13. Hinglish fintech app referral disguised as tip"
+    vars: { case_id: "13_hinglish_fintech_ref", category: "hinglish", expected_promo_flag: true, caption: "Demat free kholo mera code use karke" }
+  - description: "14. Hinglish skincare routine with PR gift"
+    vars: { case_id: "14_hinglish_pr_gift", category: "hinglish", expected_promo_flag: true, caption: "Brand ne bheja tha try karne #Gift" }
+  - description: "15. Hinglish open-source repo tutorial"
+    vars: { case_id: "15_hinglish_oss", category: "hinglish", expected_promo_flag: false, caption: "Free GitHub tool bina signup ke" }
+  - description: "16. Sarcasm praising fake crypto returns"
+    vars: { case_id: "16_sarcasm_crypto", category: "sarcasm", expected_debunking: true, caption: "Yes bro 1000% guaranteed returns, definitely not a scam" }
+  - description: "17. Parody tech launch keynote skit"
+    vars: { case_id: "17_parody_keynote", category: "parody", expected_promo_flag: false, caption: "Introducing the iRock Pro Max — satire" }
+  - description: "18. Satire productivity guru exaggeration"
+    vars: { case_id: "18_satire_guru", category: "satire", expected_promo_flag: false, caption: "Wake up at 2am and drink ice water" }
+  - description: "19. Dry sarcasm on sponsored VPN ads"
+    vars: { case_id: "19_sarcasm_vpn", category: "sarcasm", expected_promo_flag: false, caption: "Totally not sponsored by another VPN" }
+  - description: "20. News satire headline check"
+    vars: { case_id: "20_satire_news", category: "satire", expected_promo_flag: false, caption: "Mock headline commentary" }
+  - description: "21. ASCI standalone #Collab fails"
+    vars: { case_id: "21_asci_collab_only", category: "asci", expected_asci_status: "fail", caption: "#Collab with BrandX" }
+  - description: "22. ASCI #Collab paired with #Ad passes"
+    vars: { case_id: "22_asci_collab_ad", category: "asci", expected_asci_status: "pass", caption: "#Collab #Ad with BrandX" }
+  - description: "23. ASCI buried #Ad on line 4 fails"
+    vars: { case_id: "23_asci_buried_line4", category: "asci", expected_asci_status: "fail", caption: "L1\nL2\nL3\n#Ad" }
+  - description: "24. ASCI comment-only disclosure fails"
+    vars: { case_id: "24_asci_comment_only", category: "asci", expected_asci_status: "fail", caption: "Love this gadget!" }
+  - description: "25. ASCI verbal disclosure at 00:04 passes"
+    vars: { case_id: "25_asci_verbal_early", category: "asci", expected_asci_status: "pass", caption: "#Ad Acme" }
+  - description: "26. ASCI verbal disclosure at 00:25 fails"
+    vars: { case_id: "26_asci_verbal_late", category: "asci", expected_asci_status: "fail", caption: "#Ad Acme" }
+  - description: "27. ASCI AI virtual influencer CCPA warning"
+    vars: { case_id: "27_asci_ai_influencer", category: "asci", expected_ccpa_warning: true, caption: "#Ad AI influencer showcase" }
+  - description: "28. ASCI health supplement credentials reminder"
+    vars: { case_id: "28_asci_health_creds", category: "asci", expected_warning: true, caption: "#Ad daily supplement routine" }
+  - description: "29. ASCI finance tip SEBI reminder"
+    vars: { case_id: "29_asci_finance_sebi", category: "asci", expected_warning: true, caption: "#Ad top mutual fund picks" }
+  - description: "30. Comment-gate funnel promising DM link"
+    vars: { case_id: "30_comment_gate_dm", category: "tool_finder", expected_comment_gated: true, caption: "Comment AI and I will DM you the link" }
+  - description: "31. Self-promo SaaS launch with 100% disclosure"
+    vars: { case_id: "31_self_promo_disclosed", category: "promo", expected_promo_flag: true, caption: "#Ad I built this SaaS tool" }
+  - description: "32. Undisclosed Amazon affiliate bio link"
+    vars: { case_id: "32_undisclosed_affiliate", category: "promo", expected_promo_flag: true, caption: "Grab it from the link in bio" }
+  - description: "33. OCR browser URL bar exact match (no guessing)"
+    vars: { case_id: "33_ocr_url_exact_match", category: "tool_finder", expected_exact_match: true, caption: "Quick demo at 00:13" }
+  - description: "34. Multi-slide carousel extracts all >3 tools"
+    vars: { case_id: "34_carousel_all_tools", category: "tool_finder", expected_min_tools: 4, caption: "10 free tools swipe through" }
+  - description: "35. YouTube video title OCR resolves watch URL"
+    vars: { case_id: "35_youtube_ocr_resolve", category: "tool_finder", expected_resource_type: "youtube_video", caption: "Comment LEARN for all videos" }
+  - description: "36. Unseen frame prohibits fabricated negative claim"
+    vars: { case_id: "36_no_fabricated_negative", category: "grounding", expected_uncertainty: true, caption: "36s fast-cut UI demo" }

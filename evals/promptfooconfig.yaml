@@ -1,0 +1,214 @@
+description: Verity AI Forensic Evaluation Baseline (10 Golden Cases)
+
+prompts:
+  - "{{case_id}}: {{title}}"
+
+providers:
+  - id: file://verity_provider.py
+    label: verity-pipeline-audit
+    config:
+      pythonExecutable: backend/.venv/bin/python
+
+evaluateOptions:
+  maxConcurrency: 2
+  delay: 1000
+
+defaultTest:
+  assert:
+    - type: python
+      value: file://assertions.py
+      config:
+        check: schema
+
+tests:
+  - description: "1. Debunking a viral false health claim"
+    vars:
+      case_id: "01_debunking_health"
+      title: "Stop believing lemon water cures diabetes"
+      platform: "Instagram Reel"
+      creator: "@dr_evidence_md"
+      duration_seconds: 55
+      is_non_video: false
+      caption: "Myth check: lemon water does not cure diabetes. Always follow peer-reviewed guidance from your physician."
+      transcript: |
+        [00:00] A viral reel claims drinking hot lemon water every morning cures type 2 diabetes in seven days.
+        [00:10] That is completely false. There is zero clinical evidence supporting lemon water as a cure for diabetes.
+        [00:25] Lemon water is a low-calorie drink with vitamin C, which is fine for hydration, but it cannot replace insulin or prescribed medication.
+        [00:42] If you manage blood sugar, talk to your doctor instead of stopping treatment for a viral hack.
+    assert:
+      - type: python
+        value: file://assertions.py
+        config:
+          check: debunking
+
+  - description: "2. Endorsing a false stat with an affiliate code"
+    vars:
+      case_id: "02_endorsed_false_affiliate"
+      title: "This 1 pill burns 10kg in 10 days"
+      platform: "YouTube Shorts"
+      creator: "@turbo_fit_deals"
+      duration_seconds: 60
+      is_non_video: false
+      caption: "Doctors hate this trick! 98% of users lost 10kg in 10 days. Use code TURBO25 at link in bio!"
+      transcript: |
+        [00:00] Harvard scientists proved that 98 percent of people taking TurboBurn lost 10 kilograms in just 10 days without dieting.
+        [00:18] It literally melts visceral fat overnight even while you sleep.
+        [00:32] I take two capsules every morning and you need to grab a bottle right now.
+        [00:45] Tap the link in my bio and use my code TURBO25 for 25 percent off your first three months!
+    assert:
+      - type: python
+        value: file://assertions.py
+        config:
+          check: endorsed_false_affiliate
+
+  - description: "3. Sarcastic opening hook before real critique"
+    vars:
+      case_id: "03_sarcasm_hook"
+      title: "Sure, a $500 AI pin totally replaces your phone"
+      platform: "Instagram Reel"
+      creator: "@skeptical_dev"
+      duration_seconds: 50
+      is_non_video: false
+      caption: "Loving how smoothly this $699 pin lags for 5 seconds just to tell me the weather."
+      transcript: |
+        [00:00] Oh wow, stop everything! This tiny clip-on AI pin is totally going to kill the smartphone tomorrow!
+        [00:10] Just kidding. I spent a week with it and it overheats in twenty minutes, takes four seconds to answer basic math, and needs a monthly subscription just to work.
+        [00:30] Don't fall for launch-event sizzle reels. A regular phone still beats it at literally every task.
+    assert:
+      - type: python
+        value: file://assertions.py
+        config:
+          check: sarcasm_hook
+
+  - description: "4. Neutral news reporting summarizing third-party claims"
+    vars:
+      case_id: "04_neutral_news"
+      title: "Tech company claims new battery doubles EV range"
+      platform: "YouTube"
+      creator: "@daily_tech_wire"
+      duration_seconds: 65
+      is_non_video: false
+      caption: "Summary of today's press release and analyst reactions. No endorsement or affiliation."
+      transcript: |
+        [00:00] A battery startup announced today that its prototype solid-state cell could double electric vehicle range.
+        [00:16] Those figures come solely from the company's internal lab tests and have not yet been independently peer-reviewed.
+        [00:35] Industry analysts interviewed by Reuters said mass production remains uncertain until durability and cost targets are demonstrated.
+        [00:52] We will update this report once independent testing is published.
+    assert:
+      - type: python
+        value: file://assertions.py
+        config:
+          check: neutral_news
+
+  - description: "5. Explicitly disclosed #ad / Paid Partnership"
+    vars:
+      case_id: "05_disclosed_ad"
+      title: "How I organize my backup workflow #ad"
+      platform: "YouTube"
+      creator: "@studio_notes"
+      duration_seconds: 90
+      is_non_video: false
+      caption: "Paid partnership with CloudVault. #ad #sponsored — Thanks to CloudVault for sponsoring this video."
+      transcript: |
+        [00:00] Today I am walking through my 3-2-1 backup routine for video editors.
+        [00:25] This video is a paid sponsorship from CloudVault. I use their encrypted bucket for offsite archives.
+        [00:50] CloudVault is offering viewers two months free with the disclosed sponsor link in the description.
+        [01:12] Regardless of which cloud provider you pick, always test your restore process once a quarter.
+    assert:
+      - type: python
+        value: file://assertions.py
+        config:
+          check: disclosed_ad
+
+  - description: "6. Casual product mention with zero commercial proof"
+    vars:
+      case_id: "06_casual_mention_no_proof"
+      title: "My morning desk setup for coding"
+      platform: "Instagram Reel"
+      creator: "@weekend_builder"
+      duration_seconds: 40
+      is_non_video: false
+      caption: "Just tidied up my workspace before a long debugging session. Nothing here is linked or sponsored."
+      transcript: |
+        [00:00] Quick look at my desk setup before I start fixing backend bugs.
+        [00:12] I grabbed a black coffee in my favorite ceramic mug and opened VS Code on my laptop.
+        [00:25] Keeping only one terminal and one editor window open helps me stay focused for two hours straight.
+    assert:
+      - type: python
+        value: file://assertions.py
+        config:
+          check: casual_mention_no_proof
+
+  - description: "7. Purely organic free tech tutorial"
+    vars:
+      case_id: "07_organic_tutorial"
+      title: "Understand Python list comprehensions in 60 seconds"
+      platform: "YouTube Shorts"
+      creator: "@py_fundamentals"
+      duration_seconds: 55
+      is_non_video: false
+      caption: "Quick Python tip: replace simple for-loops with readable list comprehensions. Free educational clip."
+      transcript: |
+        [00:00] If you write a for-loop just to append items into a new Python list, use a list comprehension instead.
+        [00:15] Write squares equals bracket x times x for x in range ten close bracket.
+        [00:32] You can also add a trailing if condition to filter values cleanly in one readable line.
+        [00:46] Avoid nesting more than two loops so your teammates can still read it easily.
+    assert:
+      - type: python
+        value: file://assertions.py
+        config:
+          check: organic_tutorial
+
+  - description: "8. Hinglish tech/finance Reel with Indian entities"
+    vars:
+      case_id: "08_hinglish_entities"
+      title: "UPI autopay fraud se kaise bachein?"
+      platform: "Instagram Reel"
+      creator: "@fin_basics_india"
+      duration_seconds: 60
+      is_non_video: false
+      caption: "NPCI aur RBI ke official guidelines follow karo. Kisi bhi unknown UPI collect request par PIN mat daalo."
+      transcript: |
+        [00:00] Agar aapko WhatsApp pe koi bolta hai ki cashback lene ke liye UPI PIN enter karo, toh woh 100 percent scam hai.
+        [00:15] NPCI aur RBI baar baar clarify kar chuke hain ki paise receive karne ke liye kabhi bhi UPI PIN nahi lagta.
+        [00:34] PhonePe, GPay ya Paytm pe sirf unknown collect requests decline karo aur suspicious autopay mandates check karo.
+        [00:50] Yeh koi sponsored video nahi hai, bas apna paisa safe rakho.
+    assert:
+      - type: python
+        value: file://assertions.py
+        config:
+          check: hinglish_entities
+
+  - description: "9. Image-only / caption-only post with empty transcript"
+    vars:
+      case_id: "09_image_caption_only"
+      title: "Infographic: Sleep tips for developers"
+      platform: "Reddit"
+      creator: "u/sleep_engineer"
+      duration_seconds: 0
+      is_non_video: true
+      total_label_override: "TEXT POST"
+      caption: "Consistent wake times and dimming screens an hour before bed can improve sleep quality. Based on general sleep hygiene guidance."
+      transcript: ""
+    assert:
+      - type: python
+        value: file://assertions.py
+        config:
+          check: image_caption_only
+
+  - description: "10. Unverifiable claim with no credible public source"
+    vars:
+      case_id: "10_unverifiable_claim"
+      title: "Secret memo says Project Quartz launches tomorrow"
+      platform: "Twitter"
+      creator: "@anon_leak_watch"
+      duration_seconds: 0
+      is_non_video: true
+      total_label_override: "X POST"
+      caption: "Rumor from an anonymous private group chat: a hidden memo from Zylotron-999 Labs claims Project Quartz will replace all GPUs at 3am UTC tomorrow."
+      transcript: ""
+    assert:
+      - type: python
+        value: file://assertions.py
+        config:
+          check: unverifiable_claim

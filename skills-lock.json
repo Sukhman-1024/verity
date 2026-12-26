@@ -1,0 +1,70 @@
+{
+  "skills": {
+    "design-md": {
+      "computedHash": "2d2d6f3ab325ea39da88a2efe0499ae75aa4b8c6b6780bf5c173ae107207c608",
+      "source": "../../../../tmp/open-design-sparse",
+      "sourceType": "local"
+    },
+    "design-taste-frontend": {
+      "commit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+      "computedHash": "b10eab0a9684cd09cf34c31ef04a3bf530a5f4404422f9c520d42372d670c7fc",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "emilkowalski-motion": {
+      "computedHash": "3a78f9b66dd9e95a592e24000185dff1c15ea5e1ae512e5f14ac3c76d3469d68",
+      "source": "../../../../tmp/open-design-sparse",
+      "sourceType": "local"
+    },
+    "image-to-code": {
+      "computedHash": "38e0ff6ee190ac379d4fc0e040a4579842dfcaa03c43b6d6ddc4bc58dec8e5af",
+      "source": "../../../../tmp/open-design-img",
+      "sourceType": "local"
+    },
+    "impeccable-design-polish": {
+      "computedHash": "e80cc146eccfabdf2b046479d50658b3b3c5daf60935489c523fa0e060015209",
+      "source": "../../../../tmp/open-design-sparse",
+      "sourceType": "local"
+    },
+    "paywall-upgrade-cro": {
+      "computedHash": "1d25a82d3045bf7b6cf9f0179875a94fe6071eb32eb16c4a1f6699787ad84707",
+      "source": "../../../../tmp/open-design-sparse",
+      "sourceType": "local"
+    },
+    "ui-animation": {
+      "computedHash": "e717e4eaa11f4ec0df7564081fa984ba19c337fd2e11d8b886d91d08838374f4",
+      "source": "../../../../tmp/open-design-sparse",
+      "sourceType": "local"
+    },
+    "vercel-composition-patterns": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "f711ed8b16162eaa712abbcdbbae6c926f86c57e60127735fecc3ad0dd85b3fa",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-view-transitions": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "d5bdffc1f132ae0d6d9260c260ae206d48cd83cb148e3e3b75fc1a3b94b249fa",
+      "skillPath": "skills/react-view-transitions/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

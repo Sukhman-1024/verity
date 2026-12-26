@@ -1,0 +1,57 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Database
+backend/verity.db
+backend/backups/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.bak
+*.audit_bak
+
+# Python
+backend/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Node / Vite
+node_modules/
+dist/
+.vite/
+
+# OS / Editor
+.DS_Store
+*.log
+backend/logs/
+
+# Local Antigravity skills & Playwright caches
+.agents/
+.playwright-cli/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Promptfoo AI evaluations
+evals/results/
+.promptfoo/
+evals/*.json
+!evals/fixtures/*.json
+
+# Additional Sprint S0 exclusions
+backups/
+logs/
+repomix-output.xml
+*.tmp
+*.temp
+tmp/

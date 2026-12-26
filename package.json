@@ -1,0 +1,33 @@
+{
+  "name": "reel-auditor",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "eval:ai": "promptfoo eval -c evals/promptfooconfig.yaml --no-share --max-concurrency 2",
+    "eval:ai:view": "promptfoo view",
+    "harden:dry-run": "npx -y bla-agents harden dist --dry-run",
+    "harden:dist": "npx -y bla-agents harden dist"
+  },
+  "dependencies": {
+    "@sentry/react": "^11.29.0",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "promptfoo": "^0.128.0",
+    "tailwindcss": "^3.4.17"
+  }
+}

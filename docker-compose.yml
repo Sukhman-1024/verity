@@ -1,0 +1,15 @@
+# Optional local/production sidecar for yt-dlp PO-Token generation (YouTube bot mitigation).
+# SECURITY: Strictly bound to loopback 127.0.0.1:4416 (unauthenticated sidecar — never expose publicly).
+# LICENSE NOTE: bgutil-ytdlp-pot-provider's Rust crate is GPL-3.0; keep isolated as an external sidecar container.
+services:
+  bgutil-pot-provider:
+    image: brainicism/bgutil-ytdlp-pot-provider:latest
+    container_name: verity-bgutil-pot
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4416:4416"
+    environment:
+      - TOKEN_TTL=6
+    read_only: true
+    security_opt:
+      - no-new-privileges:true

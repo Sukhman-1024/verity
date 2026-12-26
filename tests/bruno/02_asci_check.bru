@@ -1,0 +1,19 @@
+meta {
+  name: ASCI Draft Check
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/asci-check
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "caption": "#Ad Check out Acme tool",
+    "duration_seconds": 30,
+    "overlay_duration_seconds": 12
+  }
+}
