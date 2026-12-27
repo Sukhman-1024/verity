@@ -13,7 +13,12 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Optional
+
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
 
 DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
 DIRECT_DATABASE_URL = (os.getenv("DIRECT_DATABASE_URL") or "").strip()
