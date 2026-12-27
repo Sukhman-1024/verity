@@ -12,7 +12,7 @@ import argparse
 import sqlite3
 import sys
 from pathlib import Path
-from typing import Iterable, Tuple
+from typing import Dict, Iterable, Tuple
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
@@ -29,9 +29,40 @@ TABLE_MAPPINGS: Tuple[Tuple[str, str, Tuple[str, ...]], ...] = (
     ("security_events", "security_events", ("id", "event_type", "severity", "actor_user_id", "client_ip", "path", "detail", "created_at")),
 )
 
+# Strictly static SQLite queries keyed by allowlisted source table name (zero f-string SQL)
+_SQLITE_TABLE_INFO_SQL: Dict[str, str] = {
+    "users": "PRAGMA table_info(users)",
+    "creators_index": "PRAGMA table_info(creators_index)",
+    "campaigns": "PRAGMA table_info(campaigns)",
+    "creator_watchlists": "PRAGMA table_info(creator_watchlists)",
+    "audit_feedback": "PRAGMA table_info(audit_feedback)",
+    "security_events": "PRAGMA table_info(security_events)",
+}
+
+_SQLITE_COUNT_SQL: Dict[str, str] = {
+    "users": "SELECT COUNT(*) FROM users",
+    "creators_index": "SELECT COUNT(*) FROM creators_index",
+    "campaigns": "SELECT COUNT(*) FROM campaigns",
+    "creator_watchlists": "SELECT COUNT(*) FROM creator_watchlists",
+    "audit_feedback": "SELECT COUNT(*) FROM audit_feedback",
+    "security_events": "SELECT COUNT(*) FROM security_events",
+}
+
+_SQLITE_SELECT_SQL: Dict[str, str] = {
+    "users": "SELECT * FROM users",
+    "creators_index": "SELECT * FROM creators_index",
+    "campaigns": "SELECT * FROM campaigns",
+    "creator_watchlists": "SELECT * FROM creator_watchlists",
+    "audit_feedback": "SELECT * FROM audit_feedback",
+    "security_events": "SELECT * FROM security_events",
+}
+
 
 def _sqlite_columns(conn: sqlite3.Connection, table: str) -> set[str]:
-    return {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    info_sql = _SQLITE_TABLE_INFO_SQL.get(table)
+    if not info_sql:
+        return set()
+    return {r[1] for r in conn.execute(info_sql).fetchall()}
 
 
 def migrate(sqlite_path: Path, *, dry_run: bool = False) -> dict[str, int]:
@@ -41,18 +72,21 @@ def migrate(sqlite_path: Path, *, dry_run: bool = False) -> dict[str, int]:
     with sqlite3.connect(str(sqlite_path)) as sconn:
         sconn.row_factory = sqlite3.Row
         if dry_run:
-            for src_tbl, dst_tbl, cols in TABLE_MAPPINGS:
+            for src_tbl, dst_tbl, _cols in TABLE_MAPPINGS:
                 present = _sqlite_columns(sconn, src_tbl)
                 if not present:
                     counts[dst_tbl] = 0
                     continue
-                cnt = sconn.execute(f"SELECT COUNT(*) FROM {src_tbl}").fetchone()[0]
+                count_sql = _SQLITE_COUNT_SQL[src_tbl]
+                cnt = sconn.execute(count_sql).fetchone()[0]
                 counts[dst_tbl] = int(cnt)
             return counts
 
-        from sqlalchemy import text  # type: ignore
+        from sqlalchemy import MetaData, Table  # type: ignore
+        from sqlalchemy.dialects.postgresql import insert as pg_insert  # type: ignore
 
         engine = create_direct_sync_engine()
+        metadata = MetaData()
         with engine.begin() as pconn:
             for src_tbl, dst_tbl, cols in TABLE_MAPPINGS:
                 present = _sqlite_columns(sconn, src_tbl)
@@ -60,14 +94,14 @@ def migrate(sqlite_path: Path, *, dry_run: bool = False) -> dict[str, int]:
                 if not usable:
                     counts[dst_tbl] = 0
                     continue
-                col_list = ", ".join(usable)
-                rows: Iterable[sqlite3.Row] = sconn.execute(f"SELECT {col_list} FROM {src_tbl}").fetchall()
-                placeholders = ", ".join(f":{c}" for c in usable)
-                stmt = text(f"INSERT INTO {dst_tbl} ({col_list}) VALUES ({placeholders}) ON CONFLICT DO NOTHING")
+                dst_table = Table(dst_tbl, metadata, autoload_with=pconn)
+                select_sql = _SQLITE_SELECT_SQL[src_tbl]
+                rows: Iterable[sqlite3.Row] = sconn.execute(select_sql).fetchall()
                 inserted = 0
                 for r in rows:
                     payload = {c: r[c] for c in usable}
-                    pconn.execute(stmt, payload)
+                    stmt = pg_insert(dst_table).values(payload).on_conflict_do_nothing()
+                    pconn.execute(stmt)
                     inserted += 1
                 counts[dst_tbl] = inserted
     return counts

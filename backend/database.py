@@ -1475,14 +1475,14 @@ def delete_user_account_cascade(user_id: int) -> Dict[str, int]:
             (uid,),
         )
         counts["campaign_items"] = cur.rowcount
-        for tbl in (
-            "campaigns",
-            "user_history",
-            "creator_watchlists",
-            "audit_feedback",
-            "oauth_accounts",
+        for tbl, delete_sql in (
+            ("campaigns", "DELETE FROM campaigns WHERE user_id = ?"),
+            ("user_history", "DELETE FROM user_history WHERE user_id = ?"),
+            ("creator_watchlists", "DELETE FROM creator_watchlists WHERE user_id = ?"),
+            ("audit_feedback", "DELETE FROM audit_feedback WHERE user_id = ?"),
+            ("oauth_accounts", "DELETE FROM oauth_accounts WHERE user_id = ?"),
         ):
-            cur = conn.execute(f"DELETE FROM {tbl} WHERE user_id = ?", (uid,))
+            cur = conn.execute(delete_sql, (uid,))
             counts[tbl] = cur.rowcount
         cur = conn.execute("DELETE FROM users WHERE id = ?", (uid,))
         counts["users"] = cur.rowcount

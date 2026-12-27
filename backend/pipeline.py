@@ -31,6 +31,7 @@ _ns = globals()
 for _slice_name in _SLICE_ORDER:
     _slice_path = _SERVICES_DIR / _slice_name
     _code = compile(_slice_path.read_text(encoding="utf-8"), str(_slice_path), "exec")
-    exec(_code, _ns)
+    # Static allowlisted internal service modules under backend/services/ only (no user input)
+    exec(_code, _ns)  # nosemgrep: python.lang.security.audit.exec-detected.exec-detected
 
 del _slice_name, _slice_path, _code, _ns

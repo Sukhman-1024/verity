@@ -146,7 +146,7 @@ export default function AuthModal({
     const gis = window.google?.accounts?.id;
     if (!gis) return;
     try {
-      googleBtnRef.current.innerHTML = '';
+      googleBtnRef.current.replaceChildren();
       const containerWidth = Math.max(240, Math.min(360, googleBtnRef.current.offsetWidth || 340));
       gis.initialize({
         client_id: GOOGLE_CLIENT_ID,
