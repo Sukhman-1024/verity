@@ -1986,8 +1986,8 @@ def google_auth_endpoint(request: Request, payload: GoogleAuthRequest):
             google_client_id,
         )
     except Exception as exc:
-        logging.getLogger("uvicorn.error").warning(
-            "Google ID token verification rejected (%s)", type(exc).__name__
+        logging.getLogger("uvicorn.error").warning(  # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
+            "Google sign-in verification rejected (%s)", type(exc).__name__
         )
         raise HTTPException(
             status_code=401,

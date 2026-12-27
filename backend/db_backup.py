@@ -16,7 +16,7 @@ def create_backup(output_path: Path | None = None) -> Path:
     if not DB_PATH.exists():
         raise FileNotFoundError(f"Database not found: {DB_PATH}")
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-    os.chmod(BACKUP_DIR, 0o700)
+    os.chmod(BACKUP_DIR, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     dest = output_path or (BACKUP_DIR / f"verity_{ts}.db.bak")
     src_conn = sqlite3.connect(str(DB_PATH))

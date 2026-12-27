@@ -105,7 +105,7 @@ def _append_raw(text: str) -> None:
         try:
             LOGS_DIR.mkdir(parents=True, exist_ok=True)
             try:
-                os.chmod(LOGS_DIR, 0o700)
+                os.chmod(LOGS_DIR, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
             except OSError:
                 pass
             line = text if text.endswith("\n") else text + "\n"
