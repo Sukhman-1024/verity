@@ -6,6 +6,8 @@ function isIgnoredConsoleError(text) {
   if (text.includes('GSI_LOGGER') || text.includes('accounts.google.com/gsi')) return true;
   // Ignore harmless favicon / external avatar misses
   if (text.includes('favicon.ico')) return true;
+  // Ignore harmless upstream threejs-components tubes1.min.js initial bounding-sphere warning
+  if (text.includes('computeBoundingSphere')) return true;
   return false;
 }
 
@@ -33,10 +35,10 @@ test.describe('Verity UI & Accessibility', () => {
       await expect(page.locator('section.hah-root canvas').first()).toBeVisible({ timeout: 10000 });
     }
     await expect(page.locator('.hah-lens-glass-rim')).toHaveCount(0);
-    await expect(page.getByText('Advice, or a paid pitch?')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Drop any link to expose hidden sponsors, promo share, and real facts.')).toBeVisible({ timeout: 10000 });
 
     // 2. Relocated Audit block visible exactly once inside Halo Arch
-    const adviceCount = await page.getByText('Advice, or a paid pitch?').count();
+    const adviceCount = await page.getByText('Drop any link to expose hidden sponsors, promo share, and real facts.').count();
     expect(adviceCount).toBe(1);
     const analyzeInHero = await page.evaluate(() =>
       Boolean(document.querySelector('section.hah-root')?.contains(document.querySelector('#analyze-workspace')))
@@ -107,7 +109,7 @@ test.describe('Verity UI & Accessibility', () => {
 
     await page.goto('/');
     await page.waitForSelector('section.hah-root');
-    await expect(page.getByText('Advice, or a paid pitch?')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Drop any link to expose hidden sponsors, promo share, and real facts.')).toBeVisible({ timeout: 10000 });
 
     const isMobile = (viewport?.width || 1440) < 768;
     const toggleBtn = isMobile
@@ -124,7 +126,7 @@ test.describe('Verity UI & Accessibility', () => {
     await expect(tfUploadBtn).toBeVisible();
     await expect(page.locator('section.hah-root input[type="file"]').first()).toBeAttached();
     // Light Mode Audit block must be hidden inside Tool Finder Dark Mode
-    await expect(page.getByText('Advice, or a paid pitch?')).toHaveCount(0);
+    await expect(page.getByText('Drop any link to expose hidden sponsors, promo share, and real facts.')).toHaveCount(0);
 
     const darkOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth
@@ -158,7 +160,7 @@ test.describe('Verity UI & Accessibility', () => {
     // Exit Tool Finder via Escape key
     await page.keyboard.press('Escape');
     await page.waitForTimeout(900);
-    await expect(page.getByText('Advice, or a paid pitch?')).toBeVisible();
+    await expect(page.getByText('Drop any link to expose hidden sponsors, promo share, and real facts.')).toBeVisible();
     await expect(page.locator('.hah-lens-glass-rim')).toHaveCount(0);
 
     // Toggle ON then OFF via navbar button
@@ -166,7 +168,7 @@ test.describe('Verity UI & Accessibility', () => {
     await expect(page.getByText('Skip the comment.')).toBeVisible();
     await toggleBtn.click();
     await page.waitForTimeout(900);
-    await expect(page.getByText('Advice, or a paid pitch?')).toBeVisible();
+    await expect(page.getByText('Drop any link to expose hidden sponsors, promo share, and real facts.')).toBeVisible();
 
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toHaveLength(0);
     expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toHaveLength(0);

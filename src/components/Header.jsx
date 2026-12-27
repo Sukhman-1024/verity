@@ -2,28 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bookmark, Compass, FolderKanban, History, LogOut, Trash2, User } from 'lucide-react';
 import { smoothScrollTo } from '../utils/smoothScroll';
 
-function VerityMark({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M4.5 6.5L12 19.5L19.5 6.5"
-        stroke="currentColor"
-        strokeWidth="2.3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M8.75 6.5L12 12.25L15.25 6.5"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        opacity="0.55"
-      />
-    </svg>
-  );
-}
-
 export function AccountControls({
   userSession = null,
   onSignOut = null,
@@ -407,13 +385,11 @@ export default function Header({
           }}
           className="flex shrink-0 cursor-pointer select-none items-center gap-2 transition-[opacity,transform] duration-150 hover:opacity-80 active:scale-[0.98] sm:gap-2.5 md:justify-self-start"
         >
-          <div
-            className={`flex h-10 w-10 items-center justify-center rounded-[11px] shadow-sm sm:h-9 sm:w-9 ${
-              toolFinderMode ? 'bg-white text-[#07080B]' : 'bg-[#111318] text-white'
-            }`}
-          >
-            <VerityMark className="h-[20px] w-[20px]" />
-          </div>
+          <img
+            src="/verity-logo.png"
+            alt="Verity"
+            className="h-7 w-7 shrink-0 select-none rounded-full object-cover sm:h-8 sm:w-8"
+          />
           <span
             className={`font-serif text-[21px] font-normal tracking-[-0.02em] ${
               toolFinderMode ? 'text-white' : 'text-[#111318]'

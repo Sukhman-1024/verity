@@ -1007,7 +1007,16 @@ Return ONLY valid JSON (no markdown code fences, no extra commentary) matching t
 
         def _try_gemini_models(modality: str) -> Optional[Dict[str, Any]]:
             nonlocal response, winning_gemini_model, last_exc, last_ui_reason, prefetched_tavily
-            if not api_key or not _circuit_is_eligible("GEMINI", modality):
+            if not api_key:
+                last_ui_reason = "GEMINI_API_KEY is not configured"
+                if last_exc is None:
+                    last_exc = ValueError(last_ui_reason)
+                return None
+            if not _circuit_is_eligible("GEMINI", modality):
+                last_ui_reason = f"Gemini {modality} circuit-breaker cooldown active after recent upstream errors"
+                if last_exc is None:
+                    last_exc = TimeoutError(last_ui_reason)
+                logger.warning("[Gemini Skipped] %s", last_ui_reason)
                 return None
             if not prefetched_tavily:
                 try:
@@ -1025,7 +1034,9 @@ Return ONLY valid JSON (no markdown code fences, no extra commentary) matching t
             for active_model in candidate_models:
                 remaining_s = gemini_deadline - time.monotonic()
                 if remaining_s <= 0.2:
-                    last_ui_reason = "Gemini timeout"
+                    last_ui_reason = "Gemini timeout (28.0s wall-clock budget exhausted)"
+                    if last_exc is None:
+                        last_exc = TimeoutError(last_ui_reason)
                     logger.warning(
                         "[Gemini Failed] [GOOGLE_SIDE: Timeout] | model=%s | detail=28.0s wall-clock budget exhausted",
                         active_model,
@@ -1050,6 +1061,14 @@ Return ONLY valid JSON (no markdown code fences, no extra commentary) matching t
                         )
                         response = gem_future.result(timeout=call_budget_s)
                         winning_gemini_model = active_model
+                        if not (getattr(response, "text", None) or "").strip():
+                            cands = getattr(response, "candidates", None) or []
+                            fin_reason = getattr(cands[0], "finish_reason", "unknown") if cands else "no_candidates"
+                            last_ui_reason = f"Empty response text from {active_model} (finish_reason={fin_reason})"
+                            last_exc = ValueError(last_ui_reason)
+                            logger.warning("[Gemini Empty Response] model=%s | %s", active_model, last_ui_reason)
+                            response = None
+                            break
                         _circuit_record_success("GEMINI", modality)
                         break
                     except TimeoutError as exc:
@@ -1185,8 +1204,13 @@ Return ONLY valid JSON (no markdown code fences, no extra commentary) matching t
         raise ValueError(
             "Gemini AI servers are experiencing temporary high demand or rate limits across backup models. Please retry in a few seconds."
         ) from last_exc
+    detail_msg = (
+        str(last_exc).strip()
+        if last_exc is not None and str(last_exc).strip()
+        else (last_ui_reason or "all configured providers failed or are in temporary cooldown")
+    )
     raise ValueError(
-        f"Unable to run audit with configured models ({', '.join(candidate_models)}): {last_exc}"
+        f"Unable to run audit with configured models ({', '.join(candidate_models)}): {detail_msg}"
     )
 
 

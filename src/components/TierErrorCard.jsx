@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, Copy, X } from 'lucide-react';
-
-const DEFAULT_SUPPORT_EMAIL =
-  import.meta.env.VITE_SUPPORT_EMAIL || 'support@verity.app';
+import { SUPPORT_EMAIL as DEFAULT_SUPPORT_EMAIL } from '../config';
 
 export function isTierErrorObject(err) {
   if (!err || typeof err !== 'object') return false;

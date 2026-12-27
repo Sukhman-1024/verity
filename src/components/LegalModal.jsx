@@ -1,8 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
-
-const SUPPORT_EMAIL =
-  import.meta.env.VITE_SUPPORT_EMAIL || 'support@verity.app';
+import { SUPPORT_EMAIL } from '../config';
 
 export default function LegalModal({ isOpen, tab = 'privacy', onClose }) {
   useEffect(() => {

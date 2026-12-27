@@ -4,15 +4,13 @@ import Header from './components/Header';
 import HaloArchHero from './components/HaloArchHero';
 import SmartInputCard from './components/SmartInputCard';
 import LoadingPipeline from './components/LoadingPipeline';
-import ParticleWaveBackground from './components/ParticleWaveBackground';
+import TubesBackground from './components/TubesBackground';
 import ToolFinderScanner from './components/ToolFinderScanner';
 import TierErrorCard, { isTierErrorObject } from './components/TierErrorCard';
 import ErrorBoundary from './components/ErrorBoundary';
 
 import LegalModal from './components/LegalModal';
-
-const SUPPORT_EMAIL =
-  import.meta.env.VITE_SUPPORT_EMAIL || 'support@verity.app';
+import { SUPPORT_EMAIL } from './config';
 
 const AuditDashboard = lazy(() => import('./components/AuditDashboard'));
 const BatchAuditPanel = lazy(() => import('./components/BatchAuditPanel'));
@@ -1031,8 +1029,23 @@ function VerityMainApp() {
     }
   }, [refreshUserHistory]);
 
+  // Smoothly reveal Tool Finder progress/results/error without manual scrolling
+  useEffect(() => {
+    if (!toolFinderMode) return undefined;
+    if (status === 'loading' || status === 'success' || status === 'batch' || Boolean(errorMessage)) {
+      const id = window.requestAnimationFrame(() => {
+        auditWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+      return () => window.cancelAnimationFrame(id);
+    }
+    if (status === 'idle' && !errorMessage) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    return undefined;
+  }, [toolFinderMode, status, errorMessage]);
+
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#F6F4EF] text-[#111318]">
+    <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip bg-[#F6F4EF] text-[#111318]">
       {/* Dedicated zero-delay GPU opacity obsidian crossfade layer (zero white flash, zero snap) */}
       <div
         aria-hidden="true"
@@ -1041,7 +1054,7 @@ function VerityMainApp() {
         }`}
       />
       {toolFinderMode && (
-        <ParticleWaveBackground darkMode className="opacity-100 transition-opacity duration-[850ms] ease-out" />
+        <TubesBackground className="fixed inset-0 z-0 bg-black" />
       )}
       <Suspense fallback={null}>
         {Boolean(upgradeModalMode) && (
@@ -1151,7 +1164,11 @@ function VerityMainApp() {
       {/* Full-Viewport Three.js Halo Arch Hero Stage (hidden when Campaign Workspace, Watchlist, or Saved History is open in Light Mode) */}
       <div
         ref={heroWrapRef}
-        className={`relative z-10 ${(showCampaignWorkspace || showSavedHistory || showWatchlist) && !toolFinderMode ? 'hidden' : ''}`}
+        className={`relative z-10 flex flex-col ${
+          status === 'idle' && !toolFinderMode && !showCampaignWorkspace && !showSavedHistory && !showWatchlist
+            ? 'flex-1'
+            : ''
+        } ${(showCampaignWorkspace || showSavedHistory || showWatchlist) && !toolFinderMode ? 'hidden' : ''}`}
       >
         <HaloArchHero
           userSession={effectiveProSession}
@@ -1169,6 +1186,7 @@ function VerityMainApp() {
           onOpenCampaigns={handleOpenCampaigns}
           onOpenSavedHistory={handleOpenSavedHistory}
           toolFinderMode={toolFinderMode}
+          toolFinderActive={toolFinderMode && (status !== 'idle' || Boolean(errorMessage))}
           onOpenToolFinder={handleOpenToolFinder}
           onExitToolFinder={handleExitToolFinder}
           onQuickAudit={handleQuickAudit}
@@ -1478,12 +1496,12 @@ function VerityMainApp() {
 
       {/* Whisper-clean Minimal Editorial Footer (hidden in Tool Finder dark sanctuary) */}
       {!toolFinderMode && (
-      <footer className="relative border-t border-black/[0.08] bg-[#F6F4EF]/90 transition-colors duration-150">
+      <footer className="relative shrink-0 border-t border-black/[0.08] bg-[#F6F4EF]/90 transition-colors duration-150">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#FF7A45]/40 to-transparent"
         />
-        <div className="mx-auto flex w-full max-w-[1380px] flex-col items-start justify-end gap-4 px-6 py-7 sm:flex-row sm:items-center">
+        <div className="mx-auto flex w-full max-w-[1380px] flex-col items-start justify-end gap-4 px-6 py-4 sm:flex-row sm:items-center">
           <div className="flex flex-wrap items-center gap-5 text-xs">
             <button
               type="button"

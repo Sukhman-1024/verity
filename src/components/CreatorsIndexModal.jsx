@@ -1166,9 +1166,6 @@ export default function CreatorsIndexModal({
               >
                 Verity <em className="italic">Index</em>
               </h2>
-              <span className="whitespace-nowrap font-mono text-[10px] font-medium uppercase tracking-[0.14em] tabular-nums text-zinc-500 sm:text-[10.5px]">
-                {totalMasterCount} VERIFIED
-              </span>
             </div>
 
             {/* Mobile Close Control */}

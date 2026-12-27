@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Compass, Upload } from 'lucide-react';
 import { AccountControls } from './Header';
-import SignalSieveVisual from './SignalSieveVisual';
 import { detectPlatformFromUrl } from '../utils/platformDetection';
 import { smoothScrollTo } from '../utils/smoothScroll';
 
@@ -505,15 +504,6 @@ function countAt(t) {
   return Math.round(easeInOut3(p) * 100);
 }
 
-function odometer(pct) {
-  const clamped = clamp(Math.round(pct), 0, 100);
-  return {
-    hundreds: Math.floor(clamped / 100),
-    tens: Math.floor(clamped / 10),
-    ones: clamped,
-  };
-}
-
 function spinAt(t, slot = 0) {
   if (t <= T.openStart) return slot;
   return slot + (t - T.openStart) * 0.045;
@@ -529,50 +519,6 @@ function poseAt(t, arch, open) {
     card: lerp(arch.card, open.card, p),
     pOpen: p,
   };
-}
-
-function RollingOdometer({ progress, visible, loadingLabel = 'SCANNING FEED' }) {
-  const { hundreds, tens, ones } = odometer(progress);
-  const onesDigits = useMemo(() => Array.from({ length: 101 }, (_, i) => i % 10), []);
-  const tensDigits = useMemo(() => Array.from({ length: 11 }, (_, i) => i % 10), []);
-  const hundredsDigits = [0, 1];
-
-  return (
-    <div
-      aria-hidden={!visible}
-      className={`hah-count pointer-events-none flex flex-col items-end transition-[transform,opacity] duration-500 ${
-        visible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
-      }`}
-    >
-      <span className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-zinc-500">
-        {loadingLabel}
-      </span>
-      <div className="mt-1 flex items-baseline font-mono text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums sm:text-[34px]">
-        {[
-          { val: hundreds, strip: hundredsDigits },
-          { val: tens, strip: tensDigits },
-          { val: ones, strip: onesDigits },
-        ].map((drum, idx) => (
-          <span
-            key={idx}
-            className="relative inline-block h-[1.1em] w-[0.62em] overflow-hidden align-top"
-          >
-            <span
-              style={{ transform: `translate3d(0, -${drum.val * 1.1}em, 0)` }}
-              className="flex flex-col will-change-transform"
-            >
-              {drum.strip.map((digit, rowIdx) => (
-                <span key={rowIdx} className="block h-[1.1em] leading-[1.1em]">
-                  {digit}
-                </span>
-              ))}
-            </span>
-          </span>
-        ))}
-        <span className="ml-0.5 text-[0.68em] opacity-60">%</span>
-      </div>
-    </div>
-  );
 }
 
 export default function HaloArchHero({
@@ -592,6 +538,7 @@ export default function HaloArchHero({
   onOpenWatchlist = null,
   onOpenSavedHistory = null,
   toolFinderMode = false,
+  toolFinderActive = false,
   onOpenToolFinder = null,
   onExitToolFinder = null,
   onQuickAudit = null,
@@ -621,8 +568,6 @@ export default function HaloArchHero({
   const [revealed, setRevealed] = useState(false);
   const [scrollCueVisible, setScrollCueVisible] = useState(false);
   const [backdropVisible, setBackdropVisible] = useState(false);
-  const [scanPct, setScanPct] = useState(0);
-  const [odometerVisible, setOdometerVisible] = useState(true);
   const [ready, setReady] = useState(false);
   const [heroUrl, setHeroUrl] = useState('');
   const [heroInputError, setHeroInputError] = useState(null);
@@ -677,8 +622,6 @@ export default function HaloArchHero({
     // Sprint S4: Skip Three.js completely on mobile (<768px) or reduced-motion; use pure-CSS fallback
     if (isMobileViewport || reducedMotion) {
       setUseCssFallback(true);
-      setScanPct(100);
-      setOdometerVisible(false);
       setBackdropVisible(true);
       setRevealed(true);
       setScrollCueVisible(true);
@@ -695,8 +638,6 @@ export default function HaloArchHero({
     }).catch(() => {
       if (effectCancelled) return;
       setUseCssFallback(true);
-      setScanPct(100);
-      setOdometerVisible(false);
       setBackdropVisible(true);
       setRevealed(true);
       setScrollCueVisible(true);
@@ -717,8 +658,6 @@ export default function HaloArchHero({
         powerPreference: 'high-performance',
       });
     } catch {
-      setScanPct(100);
-      setOdometerVisible(false);
       setBackdropVisible(true);
       setRevealed(true);
       setScrollCueVisible(true);
@@ -1451,9 +1390,7 @@ export default function HaloArchHero({
 
     startRef.current = performance.now();
 
-    let lastPct = -1;
     let lastXrayCardIdx = -1;
-    let didFadeOdo = reducedMotion;
     let didSky = reducedMotion;
     let didReveal = reducedMotion;
     let didCue = reducedMotion;
@@ -1543,15 +1480,11 @@ export default function HaloArchHero({
 
     if (reducedMotion) {
       setReady(true);
-      setScanPct(100);
-      setOdometerVisible(false);
       setBackdropVisible(true);
       setRevealed(true);
       setScrollCueVisible(true);
     } else {
       setReady(false);
-      setScanPct(0);
-      setOdometerVisible(true);
       setBackdropVisible(false);
       setRevealed(false);
       setScrollCueVisible(false);
@@ -1647,16 +1580,6 @@ export default function HaloArchHero({
         }
       }
 
-      const nextPct = countAt(t);
-      if (nextPct !== lastPct) {
-        lastPct = nextPct;
-        setScanPct(nextPct);
-      }
-
-      if (!didFadeOdo && t >= 1.98) {
-        didFadeOdo = true;
-        setOdometerVisible(false);
-      }
       if (!didSky && t >= T.skyStart) {
         didSky = true;
         setBackdropVisible(true);
@@ -2028,10 +1951,12 @@ export default function HaloArchHero({
         backgroundColor: toolFinderMode ? 'transparent' : 'var(--color-background)',
         color: toolFinderMode ? '#F4F4F5' : 'var(--color-foreground)',
       }}
-      className={`hah-root relative w-full overflow-hidden transition-[background-color,color] duration-700 ease-out ${
+      className={`hah-root relative w-full overflow-hidden transition-all duration-500 ease-out ${
         toolFinderMode
-          ? 'h-[100svh] min-h-[660px]'
-          : 'min-h-[680px] sm:h-[100svh] sm:min-h-[700px]'
+          ? toolFinderActive
+            ? 'h-auto min-h-0'
+            : 'h-[100dvh] min-h-[660px]'
+          : 'flex min-h-[580px] flex-1 flex-col'
       }`}
     >
       {/* Full-Bleed WebGL Liquid Horizon Shader + Magnetic Optical Field + 3D Halo Arch (permanently locked at inset: 0) */}
@@ -2127,11 +2052,18 @@ export default function HaloArchHero({
                   transition: 'color 0.7s ease',
                   color: toolFinderMode || backdropVisible ? '#FFFFFF' : 'var(--color-foreground)',
                 }}
-                className="hah-mark cursor-pointer select-none whitespace-nowrap font-serif text-[22px] font-normal leading-none tracking-[-0.025em] sm:text-[26px]"
+                className="hah-mark inline-flex cursor-pointer select-none items-center gap-2 whitespace-nowrap font-serif text-[22px] font-normal leading-none tracking-[-0.025em] sm:gap-2.5 sm:text-[26px]"
               >
-                {name}
-                {nameSuffix ? <span className="opacity-50">{nameSuffix}</span> : null}
-                <span>.</span>
+                <img
+                  src="/verity-logo.png"
+                  alt="Verity"
+                  className="h-7 w-7 shrink-0 select-none rounded-full object-cover sm:h-8 sm:w-8"
+                />
+                <span>
+                  {name}
+                  {nameSuffix ? <span className="opacity-50">{nameSuffix}</span> : null}
+                  <span>.</span>
+                </span>
               </button>
             </div>
 
@@ -2183,17 +2115,8 @@ export default function HaloArchHero({
               </nav>
             </div>
 
-            {/* Right Slot: Rolling 000% -> 100% Odometer OR Mobile Actions + Account Controls */}
+            {/* Right Slot: Mobile Actions + Account Controls */}
             <div className="relative z-30 flex shrink-0 items-center justify-end md:justify-self-end">
-              {odometerVisible && (
-                <div className="absolute right-0 top-1">
-                  <RollingOdometer
-                    progress={scanPct}
-                    visible={odometerVisible}
-                    loadingLabel={loadingLabel}
-                  />
-                </div>
-              )}
 
               <div
                 className={`pointer-events-auto flex items-center gap-1.5 transition-[transform,opacity] duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:gap-2.5 ${
@@ -2249,21 +2172,21 @@ export default function HaloArchHero({
         </div>
 
         {toolFinderMode ? (
-          /* Full-Width Widescreen Tool Finder Engineering Console (1380px landscape grid) */
-          <div className="pointer-events-auto mx-auto flex min-h-[calc(100vh-64px)] w-full max-w-[1380px] flex-1 flex-col justify-between px-6 md:px-10 lg:px-14">
-            {/* Upper Landscape Stage: Full-Width Panoramic Signal Pipeline */}
-            <div className="flex w-full flex-1 items-center py-6">
-              <SignalSieveVisual paused={tabHidden} />
-            </div>
+          /* Full-Width Widescreen Tool Finder Stage Over Interactive 3D Neon Tubes */
+          <div
+            className={`pointer-events-none mx-auto flex w-full max-w-[1380px] flex-1 flex-col px-6 transition-all duration-500 ease-out md:px-10 lg:px-14 ${
+              toolFinderActive
+                ? 'min-h-0 justify-start pb-2 pt-20'
+                : 'min-h-[calc(100vh-64px)] justify-end pb-8'
+            }`}
+          >
+            {/* Subtle Interaction Hint */}
+            <p className="mb-4 text-center font-mono text-[10.5px] uppercase tracking-[0.16em] text-zinc-400/90 lg:text-left">
+              Move cursor to interact · Click background to shift colors
+            </p>
 
-            {/* Expanding 1px Structural Hairline Divider */}
-            <div
-              aria-hidden="true"
-              className="tf-divider-expand h-px w-full bg-gradient-to-r from-transparent via-white/[0.12] to-transparent"
-            />
-
-            {/* Lower Landscape Stage: 12-Column Split Command Deck */}
-            <div className="grid w-full grid-cols-1 items-center gap-8 pb-10 pt-8 lg:grid-cols-12 lg:gap-12">
+            {/* Lower Landscape Stage: 12-Column Split Command Deck (legible dark backdrop) */}
+            <div className="pointer-events-auto grid w-full grid-cols-1 items-center gap-8 rounded-3xl border border-white/[0.08] bg-black/55 px-6 py-7 backdrop-blur-md lg:grid-cols-12 lg:gap-12 lg:px-9 lg:py-8">
               {/* Left Column: Editorial Display Headline */}
               <div className="tf-deck-left text-left lg:col-span-5">
                 <h1 className="font-serif text-[40px] font-normal leading-[1.04] tracking-[-0.03em] lg:text-[50px]">
@@ -2347,9 +2270,9 @@ export default function HaloArchHero({
             </div>
           </div>
         ) : lightHeroContent ? (
-          /* Light Mode Relocated Audit Block Centered Inside the Halo Arch Opening */
+          /* Light Mode Relocated Audit Block Snugly Below the Curved Reel Arch */
           <div
-            className={`pointer-events-none flex flex-1 flex-col items-center justify-end px-4 pb-[68px] pt-[228px] transition-[transform,opacity] duration-[480ms] delay-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:px-6 sm:pb-[104px] sm:pt-[232px] lg:pb-[128px] ${
+            className={`pointer-events-none flex flex-1 flex-col items-center justify-start px-4 pb-6 pt-[164px] transition-[transform,opacity] duration-[480ms] delay-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:px-6 sm:pt-[196px] lg:pt-[220px] ${
               revealed
                 ? 'translate-y-0 opacity-100'
                 : 'translate-y-[18px] opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100'

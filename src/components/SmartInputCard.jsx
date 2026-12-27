@@ -248,25 +248,7 @@ export default function SmartInputCard({
     <section className={`relative z-10 mx-auto w-full text-center ${inHero ? 'max-w-[820px]' : 'max-w-4xl'}`}>
       {!compact && (
         <>
-          {/* Display Headline */}
-          <h1
-            className={`font-serif font-normal leading-[1.06] tracking-[-0.025em] ${
-              inHero
-                ? 'text-[34px] sm:text-[46px] lg:text-[54px]'
-                : 'text-4xl sm:text-5xl lg:text-[60px]'
-            }`}
-          >
-            <span className="text-zinc-500">Advice, or a</span>{' '}
-            <span className="text-[#111318]">paid pitch?</span>
-          </h1>
-
-          <p
-            className={`mx-auto max-w-2xl leading-relaxed text-[#5F6368] ${
-              inHero
-                ? 'mt-2.5 text-[13.5px] sm:mt-3 sm:text-[15.5px]'
-                : 'mt-4 text-sm sm:text-base'
-            }`}
-          >
+          <p className="mx-auto max-w-2xl text-[14.5px] font-normal leading-relaxed tracking-[-0.01em] text-[#111318] sm:text-[15.5px]">
             Drop any link to expose hidden sponsors, promo share, and real facts.
           </p>
         </>

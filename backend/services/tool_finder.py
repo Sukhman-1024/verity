@@ -36,7 +36,7 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
 
 GEMINI_MODELS = [
     "gemini-3.5-flash-lite",
-    "gemini-3.8-flash",
+    "gemini-3.1-flash-lite",
 ]
 
 GROQ_VISION_MODEL = "qwen/qwen3.8-27b"

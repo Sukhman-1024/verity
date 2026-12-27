@@ -26,7 +26,7 @@ except Exception:
 BASE_DIR = Path(__file__).resolve().parent
 LOGS_DIR = BASE_DIR / "logs"
 MONITOR_LOG_PATH = LOGS_DIR / "verity_monitor.log"
-DEFAULT_SUPPORT_EMAIL = "support@verity.app"
+DEFAULT_SUPPORT_EMAIL = "verity.team.backend@gmail.com"
 
 _LOCK = threading.Lock()
 
