@@ -180,13 +180,28 @@ export default function AuthModal({
     if (!gis) return;
     try {
       googleBtnRef.current.replaceChildren();
-      const containerWidth = Math.max(240, Math.min(360, googleBtnRef.current.offsetWidth || 340));
+      const containerWidth = Math.max(220, Math.min(340, googleBtnRef.current.offsetWidth || 320));
       if (initializedGoogleClientIdRef.current !== googleClientId) {
         gis.initialize({
           client_id: googleClientId,
           callback: (resp) => {
             googleCallbackRef.current?.(resp);
           },
+          error_callback: (err) => {
+            const type = String(err?.type || '').toLowerCase();
+            if (type === 'popup_failed_to_open') {
+              setErrorMessage(
+                'Popup blocked by your browser. Please allow popups for this site and try Google Sign-In again.'
+              );
+            } else if (type === 'popup_closed') {
+              setErrorMessage('Google Sign-In was canceled before completion.');
+            } else {
+              setErrorMessage(
+                'Unable to open Google Sign-In. Please allow popups or sign in with email / GitHub.'
+              );
+            }
+          },
+          ux_mode: 'popup',
           auto_select: false,
           cancel_on_tap_outside: true,
         });
@@ -918,13 +933,22 @@ export default function AuthModal({
               <div className="flex w-full flex-col items-center">
                 <div
                   ref={googleBtnRef}
-                  className="flex min-h-[44px] w-full items-center justify-center"
+                  className={`flex min-h-[44px] w-full items-center justify-center transition-opacity ${
+                    isSubmitting ? 'pointer-events-none opacity-60' : ''
+                  }`}
                 />
-                {!googleScriptReady && (
+                {!googleScriptReady ? (
                   <p className="mt-1.5 text-center font-inter text-[11px] text-zinc-400">
                     Loading Google Sign-In…
                   </p>
-                )}
+                ) : isSubmitting ? (
+                  <p
+                    role="status"
+                    className="mt-1.5 text-center font-inter text-[11px] text-zinc-500"
+                  >
+                    Completing sign-in…
+                  </p>
+                ) : null}
               </div>
             ) : providersLoading ? (
               <button
