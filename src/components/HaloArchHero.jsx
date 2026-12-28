@@ -2180,11 +2180,6 @@ export default function HaloArchHero({
                 : 'min-h-[calc(100vh-64px)] justify-end pb-8'
             }`}
           >
-            {/* Subtle Interaction Hint */}
-            <p className="mb-4 text-center font-mono text-[10.5px] uppercase tracking-[0.16em] text-zinc-400/90 lg:text-left">
-              Move cursor to interact · Click background to shift colors
-            </p>
-
             {/* Lower Landscape Stage: 12-Column Split Command Deck (legible dark backdrop) */}
             <div className="pointer-events-auto grid w-full grid-cols-1 items-center gap-8 rounded-3xl border border-white/[0.08] bg-black/55 px-6 py-7 backdrop-blur-md lg:grid-cols-12 lg:gap-12 lg:px-9 lg:py-8">
               {/* Left Column: Editorial Display Headline */}

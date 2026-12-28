@@ -2036,9 +2036,14 @@ _OAUTH_STATE_COOKIE = "verity_oauth_state"
 
 @app.get("/api/auth/providers")
 def auth_providers_endpoint():
-    """Return non-secret availability flags and canonical OAuth base URL."""
+    """Return non-secret availability flags, public Google Client ID, and canonical OAuth base URL."""
+    availability = get_provider_availability()
+    public_google_client_id = (
+        (os.getenv("GOOGLE_CLIENT_ID") or "").strip() if availability.get("google") else ""
+    )
     return {
-        **get_provider_availability(),
+        **availability,
+        "google_client_id": public_google_client_id,
         "oauth_base_url": get_backend_public_url(),
     }
 

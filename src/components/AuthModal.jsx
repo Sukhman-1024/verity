@@ -4,7 +4,8 @@ import { CheckCircle2, KeyRound, Lock, X } from 'lucide-react';
 import { getAuthProviders, loginWithGoogle, setStoredAccessToken } from '../services/auditService';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
-const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+const ENV_GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+const GOOGLE_GSI_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
 const VERITY_USER_STORAGE_KEY = 'verity_user';
 
 export default function AuthModal({
@@ -26,14 +27,25 @@ export default function AuthModal({
   const wasOpenRef = useRef(false);
   const googleBtnRef = useRef(null);
   const googleCallbackRef = useRef(null);
+  const initializedGoogleClientIdRef = useRef('');
+  const mountedRef = useRef(true);
+  const [googleClientId, setGoogleClientId] = useState(ENV_GOOGLE_CLIENT_ID);
+  const [providersLoading, setProvidersLoading] = useState(false);
   const [googleScriptReady, setGoogleScriptReady] = useState(
     () => typeof window !== 'undefined' && Boolean(window.google?.accounts?.id)
   );
   const [oauthProviders, setOauthProviders] = useState({
-    google: Boolean(GOOGLE_CLIENT_ID),
+    google: Boolean(ENV_GOOGLE_CLIENT_ID),
     github: true,
   });
   const [oauthBaseUrl, setOauthBaseUrl] = useState('');
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const getOAuthStartBaseUrl = () => {
     if (oauthBaseUrl) return oauthBaseUrl.replace(/\/+$/, '');
@@ -78,17 +90,31 @@ export default function AuthModal({
         newPassword: '',
         ...(prefillEmail ? { email: prefillEmail } : {}),
       }));
-      getAuthProviders().then((data) => {
-        if (data && typeof data === 'object') {
-          setOauthProviders({
-            google: Boolean(data.google),
-            github: Boolean(data.github),
-          });
-          if (typeof data.oauth_base_url === 'string' && data.oauth_base_url.trim()) {
-            setOauthBaseUrl(data.oauth_base_url.trim().replace(/\/+$/, ''));
+      setProvidersLoading(true);
+      getAuthProviders()
+        .then((data) => {
+          if (!mountedRef.current) return;
+          if (data && typeof data === 'object') {
+            const backendGoogleClientId =
+              typeof data.google_client_id === 'string' ? data.google_client_id.trim() : '';
+            const resolvedClientId = ENV_GOOGLE_CLIENT_ID || backendGoogleClientId;
+            if (resolvedClientId) {
+              setGoogleClientId(resolvedClientId);
+            }
+            setOauthProviders({
+              google: Boolean(data.google || resolvedClientId),
+              github: Boolean(data.github),
+            });
+            if (typeof data.oauth_base_url === 'string' && data.oauth_base_url.trim()) {
+              setOauthBaseUrl(data.oauth_base_url.trim().replace(/\/+$/, ''));
+            }
           }
-        }
-      });
+        })
+        .finally(() => {
+          if (mountedRef.current) {
+            setProvidersLoading(false);
+          }
+        });
     }
     wasOpenRef.current = isOpen;
     return () => {
@@ -112,12 +138,19 @@ export default function AuthModal({
   }, [isOpen, isSubmitting, step, onClose]);
 
   useEffect(() => {
-    if (!isOpen || !GOOGLE_CLIENT_ID || step !== 'form' || mode === 'forgot') {
+    if (!isOpen || !googleClientId || step !== 'form' || mode === 'forgot') {
       return undefined;
     }
     if (window.google?.accounts?.id) {
       setGoogleScriptReady(true);
       return undefined;
+    }
+    if (!document.querySelector(`script[src="${GOOGLE_GSI_SCRIPT_SRC}"]`)) {
+      const script = document.createElement('script');
+      script.src = GOOGLE_GSI_SCRIPT_SRC;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
     }
     let attempts = 0;
     const timer = window.setInterval(() => {
@@ -125,17 +158,17 @@ export default function AuthModal({
       if (window.google?.accounts?.id) {
         setGoogleScriptReady(true);
         window.clearInterval(timer);
-      } else if (attempts >= 40) {
+      } else if (attempts >= 60) {
         window.clearInterval(timer);
       }
     }, 150);
     return () => window.clearInterval(timer);
-  }, [isOpen, step, mode]);
+  }, [isOpen, googleClientId, step, mode]);
 
   useEffect(() => {
     if (
       !isOpen ||
-      !GOOGLE_CLIENT_ID ||
+      !googleClientId ||
       !googleScriptReady ||
       step !== 'form' ||
       mode === 'forgot' ||
@@ -148,14 +181,17 @@ export default function AuthModal({
     try {
       googleBtnRef.current.replaceChildren();
       const containerWidth = Math.max(240, Math.min(360, googleBtnRef.current.offsetWidth || 340));
-      gis.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: (resp) => {
-          googleCallbackRef.current?.(resp);
-        },
-        auto_select: false,
-        cancel_on_tap_outside: true,
-      });
+      if (initializedGoogleClientIdRef.current !== googleClientId) {
+        gis.initialize({
+          client_id: googleClientId,
+          callback: (resp) => {
+            googleCallbackRef.current?.(resp);
+          },
+          auto_select: false,
+          cancel_on_tap_outside: true,
+        });
+        initializedGoogleClientIdRef.current = googleClientId;
+      }
       gis.renderButton(googleBtnRef.current, {
         theme: 'outline',
         size: 'large',
@@ -170,7 +206,7 @@ export default function AuthModal({
         );
       }
     }
-  }, [isOpen, googleScriptReady, step, mode]);
+  }, [isOpen, googleClientId, googleScriptReady, step, mode]);
 
   if (!isOpen) return null;
 
@@ -878,7 +914,7 @@ export default function AuthModal({
               <span className="h-px flex-1 bg-zinc-200/80" aria-hidden="true" />
             </div>
 
-            {GOOGLE_CLIENT_ID ? (
+            {googleClientId ? (
               <div className="flex w-full flex-col items-center">
                 <div
                   ref={googleBtnRef}
@@ -890,6 +926,14 @@ export default function AuthModal({
                   </p>
                 )}
               </div>
+            ) : providersLoading ? (
+              <button
+                type="button"
+                disabled
+                className="inline-flex min-h-[44px] w-full cursor-wait items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 px-6 py-2.5 text-[13px] font-medium text-zinc-400"
+              >
+                Loading Google Sign-In…
+              </button>
             ) : (
               <button
                 type="button"
