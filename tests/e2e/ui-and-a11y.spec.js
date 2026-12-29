@@ -26,14 +26,8 @@ test.describe('Verity UI & Accessibility', () => {
     await page.goto('/');
     await page.waitForSelector('section.hah-root');
 
-    // 1. Desktop mounts lazy Three.js canvas; mobile (<768px) or reduced-motion renders CSS fallback
-    const isMobile = (viewport?.width || 1440) < 768;
-    if (isMobile) {
-      await expect(page.locator('section.hah-root .hah-css-fallback')).toBeVisible();
-      await expect(page.locator('section.hah-root canvas')).toHaveCount(0);
-    } else {
-      await expect(page.locator('section.hah-root canvas').first()).toBeVisible({ timeout: 10000 });
-    }
+    // 1. Mount lazy Three.js reels arc & shaders on both desktop and mobile/portrait viewports
+    await expect(page.locator('section.hah-root canvas').first()).toBeVisible({ timeout: 10000 });
     await expect(page.locator('.hah-lens-glass-rim')).toHaveCount(0);
     await expect(page.getByText('Drop any link to expose hidden sponsors, promo share, and real facts.')).toBeVisible({ timeout: 10000 });
 

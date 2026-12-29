@@ -54,14 +54,22 @@ export default function TubesBackground({ className = '', children = null }) {
     };
     resize();
 
+    let orientTimer = null;
+    const onOrientationChange = () => {
+      resize();
+      if (orientTimer) window.clearTimeout(orientTimer);
+      orientTimer = window.setTimeout(resize, 120);
+    };
+
     let tubeColors = [...INITIAL_TUBE_COLORS];
     let lightColors = [...INITIAL_LIGHT_COLORS];
 
     // 9 glowing 3D neon strands grouped into 3 color families with spring trailing
     const SEGMENTS = 38;
+    const initCenterY = height > width ? height * 0.34 : height * 0.42;
     const STRANDS = Array.from({ length: 9 }, (_, idx) => {
       const x0 = width * 0.5;
-      const y0 = height * 0.42;
+      const y0 = initCenterY;
       return {
         colorIdx: idx % 3,
         lightIdx: idx % 4,
@@ -75,64 +83,110 @@ export default function TubesBackground({ className = '', children = null }) {
     });
 
     let targetX = width * 0.5;
-    let targetY = height * 0.42;
+    let targetY = initCenterY;
     let pointerActive = false;
     let pointerIdleTimer = null;
     let rafId = null;
     let disposed = false;
     let t = 0;
 
-    const onPointerMove = (e) => {
-      targetX = e.clientX;
-      targetY = e.clientY;
+    let tapStartX = 0;
+    let tapStartY = 0;
+    let tapMoved = false;
+    let tapInteractive = false;
+    let lastShiftAt = 0;
+
+    const shiftColors = () => {
+      const now = performance.now();
+      if (now - lastShiftAt < 250) return;
+      lastShiftAt = now;
+      tubeColors = randomColors(3);
+      lightColors = randomColors(4);
+    };
+
+    const setPointerTarget = (clientX, clientY) => {
+      targetX = clientX;
+      targetY = clientY;
       pointerActive = true;
       if (pointerIdleTimer) window.clearTimeout(pointerIdleTimer);
       pointerIdleTimer = window.setTimeout(() => {
         pointerActive = false;
-      }, 2800);
+      }, 1500);
+    };
+
+    const onPointerMove = (e) => {
+      setPointerTarget(e.clientX, e.clientY);
+      if (tapInteractive) return;
+      if (Math.hypot(e.clientX - tapStartX, e.clientY - tapStartY) > 12) {
+        tapMoved = true;
+      }
+    };
+
+    const onPointerDown = (e) => {
+      const el = e.target;
+      tapInteractive = Boolean(el instanceof Element && el.closest(INTERACTIVE_SELECTOR));
+      tapStartX = e.clientX;
+      tapStartY = e.clientY;
+      tapMoved = false;
+      if (!tapInteractive) {
+        setPointerTarget(e.clientX, e.clientY);
+      }
+    };
+
+    const onPointerUp = (e) => {
+      const el = e.target;
+      const onInteractive =
+        tapInteractive || Boolean(el instanceof Element && el.closest(INTERACTIVE_SELECTOR));
+      if (!onInteractive && !tapMoved && Math.hypot(e.clientX - tapStartX, e.clientY - tapStartY) <= 12) {
+        shiftColors();
+      }
+    };
+
+    const onTouchStart = (e) => {
+      const touch = e.touches?.[0];
+      if (!touch) return;
+      const el = e.target;
+      tapInteractive = Boolean(el instanceof Element && el.closest(INTERACTIVE_SELECTOR));
+      tapStartX = touch.clientX;
+      tapStartY = touch.clientY;
+      tapMoved = false;
+      if (!tapInteractive) {
+        setPointerTarget(touch.clientX, touch.clientY);
+      }
+    };
+
+    const onTouchMove = (e) => {
+      const touch = e.touches?.[0];
+      if (!touch) return;
+      setPointerTarget(touch.clientX, touch.clientY);
+      if (Math.hypot(touch.clientX - tapStartX, touch.clientY - tapStartY) > 12) {
+        tapMoved = true;
+      }
     };
 
     const onClick = (e) => {
       const el = e.target;
       if (el instanceof Element && el.closest(INTERACTIVE_SELECTOR)) return;
-      tubeColors = randomColors(3);
-      lightColors = randomColors(4);
+      shiftColors();
     };
 
-    const renderFrame = () => {
-      if (disposed || document.hidden) {
-        rafId = null;
-        return;
-      }
-      t += 0.018;
+    const getAmbientGoal = (timeVal) => {
+      const isPortrait = height > width;
+      const ampX = isPortrait ? 0.3 : 0.24;
+      const baseY = isPortrait ? 0.34 : 0.4;
+      const ampY = isPortrait ? 0.16 : 0.14;
+      return {
+        x: width * 0.5 + Math.sin(timeVal * 0.85) * width * ampX,
+        y: height * baseY + Math.sin(timeVal * 1.7) * height * ampY,
+      };
+    };
 
-      // Ambient graceful figure-8 glide before cursor moves (or after idle)
-      const cx = width * 0.5 + Math.sin(t * 0.85) * width * 0.24;
-      const cy = height * 0.40 + Math.sin(t * 1.7) * height * 0.14;
-      const goalX = pointerActive ? targetX : cx;
-      const goalY = pointerActive ? targetY : cy;
-
-      // Soft dark trail persistence for silky luminous neon bloom
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-      ctx.fillRect(0, 0, width, height);
-
-      // Ambient colored light halo behind the tubes cursor cluster
-      const [lr, lg, lb] = hexToRgb(lightColors[0]);
-      const halo = ctx.createRadialGradient(goalX, goalY, 10, goalX, goalY, Math.min(width, height) * 0.34);
-      halo.addColorStop(0, `rgba(${lr}, ${lg}, ${lb}, 0.16)`);
-      halo.addColorStop(0.45, `rgba(${lr}, ${lg}, ${lb}, 0.04)`);
-      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = halo;
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
+    const stepStrands = (goalX, goalY, timeVal) => {
+      const spreadScale = height > width ? 1.15 : 1.0;
       for (const s of STRANDS) {
-        const orbitX = Math.cos(t * 1.9 + s.phase) * s.spread;
-        const orbitY = Math.sin(t * 2.3 + s.phase * 1.3) * s.spread * 0.72;
+        const scaledSpread = s.spread * spreadScale;
+        const orbitX = Math.cos(timeVal * 1.9 + s.phase) * scaledSpread;
+        const orbitY = Math.sin(timeVal * 2.3 + s.phase * 1.3) * scaledSpread * 0.78;
         const head = s.points[0];
         head.vx = (head.vx + (goalX + orbitX - head.x) * s.stiffness) * s.damping;
         head.vy = (head.vy + (goalY + orbitY - head.y) * s.stiffness) * s.damping;
@@ -145,7 +199,51 @@ export default function TubesBackground({ className = '', children = null }) {
           cur.x += (prev.x - cur.x) * 0.48;
           cur.y += (prev.y - cur.y) * 0.48;
         }
+      }
+    };
 
+    // Pre-warm ambient figure-8 trails so glowing ribbons are visible immediately on frame 1
+    for (let w = 0; w < 28; w += 1) {
+      t += 0.018;
+      const goal = getAmbientGoal(t);
+      stepStrands(goal.x, goal.y, t);
+    }
+
+    const renderFrame = () => {
+      if (disposed || document.hidden) {
+        rafId = null;
+        return;
+      }
+      t += 0.018;
+
+      // Ambient graceful figure-8 glide before interaction (or 1.5s after idle)
+      const ambient = getAmbientGoal(t);
+      const goalX = pointerActive ? targetX : ambient.x;
+      const goalY = pointerActive ? targetY : ambient.y;
+
+      stepStrands(goalX, goalY, t);
+
+      // Soft dark trail persistence for silky luminous neon bloom
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fillRect(0, 0, width, height);
+
+      // Ambient colored light halo behind the tubes cursor cluster
+      const [lr, lg, lb] = hexToRgb(lightColors[0]);
+      const haloRadius = Math.max(120, Math.min(width, height) * (height > width ? 0.44 : 0.34));
+      const halo = ctx.createRadialGradient(goalX, goalY, 10, goalX, goalY, haloRadius);
+      halo.addColorStop(0, `rgba(${lr}, ${lg}, ${lb}, 0.16)`);
+      halo.addColorStop(0.45, `rgba(${lr}, ${lg}, ${lb}, 0.04)`);
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const widthScale = Math.min(1, Math.max(0.58, Math.min(width, height) / 620));
+      for (const s of STRANDS) {
         const [tr, tg, tb] = hexToRgb(tubeColors[s.colorIdx]);
         const [ar, ag, ab] = hexToRgb(lightColors[s.lightIdx]);
 
@@ -162,20 +260,20 @@ export default function TubesBackground({ className = '', children = null }) {
 
         // Pass 1: Wide soft neon glow
         tracePath();
-        ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, 0.16)`;
-        ctx.lineWidth = s.radius * 6.5;
+        ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, 0.11)`;
+        ctx.lineWidth = s.radius * 4.4 * widthScale;
         ctx.stroke();
 
         // Pass 2: Primary saturated tube body
         tracePath();
-        ctx.strokeStyle = `rgba(${tr}, ${tg}, ${tb}, 0.72)`;
-        ctx.lineWidth = s.radius * 2.2;
+        ctx.strokeStyle = `rgba(${tr}, ${tg}, ${tb}, 0.50)`;
+        ctx.lineWidth = s.radius * 1.55 * widthScale;
         ctx.stroke();
 
         // Pass 3: Crisp luminous 3D inner highlight core
         tracePath();
-        ctx.strokeStyle = `rgba(255, 255, 255, 0.78)`;
-        ctx.lineWidth = Math.max(1.1, s.radius * 0.55);
+        ctx.strokeStyle = `rgba(255, 255, 255, 0.52)`;
+        ctx.lineWidth = Math.max(0.9, s.radius * 0.34 * widthScale);
         ctx.stroke();
       }
 
@@ -197,7 +295,12 @@ export default function TubesBackground({ className = '', children = null }) {
     ctx.fillRect(0, 0, width, height);
 
     window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('orientationchange', onOrientationChange, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('click', onClick);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
@@ -207,8 +310,14 @@ export default function TubesBackground({ className = '', children = null }) {
       disposed = true;
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (pointerIdleTimer) window.clearTimeout(pointerIdleTimer);
+      if (orientTimer) window.clearTimeout(orientTimer);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', onOrientationChange);
+      window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('click', onClick);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       container.replaceChildren();
@@ -218,7 +327,7 @@ export default function TubesBackground({ className = '', children = null }) {
   return (
     <div
       ref={containerRef}
-      className={`fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-black ${className}`}
+      className={`fixed inset-0 z-0 h-[100dvh] min-h-[100dvh] w-full overflow-hidden bg-black ${className}`}
     >
       {children ? (
         <div className="pointer-events-none relative z-10 h-full w-full">{children}</div>

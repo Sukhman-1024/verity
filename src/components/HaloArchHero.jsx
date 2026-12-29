@@ -71,7 +71,11 @@ const LIQUID_HORIZON_VERT = /* glsl */ `
 `;
 
 const LIQUID_HORIZON_FRAG = /* glsl */ `
-  precision highp float;
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+  #else
+    precision mediump float;
+  #endif
 
   varying vec2 vUv;
 
@@ -273,7 +277,11 @@ const MAGNETIC_FIELD_VERT = /* glsl */ `
 `;
 
 const MAGNETIC_FIELD_FRAG = /* glsl */ `
-  precision highp float;
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+  #else
+    precision mediump float;
+  #endif
 
   varying vec2 vLocal;
   varying float vAlpha;
@@ -573,9 +581,7 @@ export default function HaloArchHero({
   const [heroInputError, setHeroInputError] = useState(null);
   const [useCssFallback, setUseCssFallback] = useState(() => {
     if (typeof window === 'undefined') return true;
-    const isMob = window.innerWidth < 768;
-    const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    return isMob || reduced;
+    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   });
   const tfFileInputRef = useRef(null);
   const [tfUploadedFileName, setTfUploadedFileName] = useState('');
@@ -617,10 +623,9 @@ export default function HaloArchHero({
       typeof window !== 'undefined' &&
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 768;
 
-    // Sprint S4: Skip Three.js completely on mobile (<768px) or reduced-motion; use pure-CSS fallback
-    if (isMobileViewport || reducedMotion) {
+    // Respect prefers-reduced-motion; render full Three.js WebGL on both desktop and mobile/portrait viewports
+    if (reducedMotion) {
       setUseCssFallback(true);
       setBackdropVisible(true);
       setRevealed(true);
@@ -658,20 +663,27 @@ export default function HaloArchHero({
         powerPreference: 'high-performance',
       });
     } catch {
+      setUseCssFallback(true);
       setBackdropVisible(true);
       setRevealed(true);
       setScrollCueVisible(true);
       return undefined;
     }
 
-    // Cap DPR at 1.25 to cut atmospheric fragment fill-rate ~30% on Retina with zero visual loss
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-    renderer.setPixelRatio(dpr);
+    // Keep desktop capped at 1.25 (unchanged fill-rate) and mobile/portrait capped at 2 for crisp 60fps
+    const getTargetDpr = () =>
+      Math.min(window.devicePixelRatio || 1, (rootEl.clientWidth || window.innerWidth) < 768 ? 2 : 1.25);
+    renderer.setPixelRatio(getTargetDpr());
     renderer.autoClear = false;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.display = 'block';
+    const onWebglContextLost = (e) => {
+      e.preventDefault();
+      setUseCssFallback(true);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onWebglContextLost, false);
     container.replaceChildren();
     container.appendChild(renderer.domElement);
 
@@ -851,35 +863,36 @@ export default function HaloArchHero({
 
       unit = Math.max(W / 1342, Math.min(W, H) / 700);
       const chArch = 119 * unit;
-      const rArch = Math.min(278 * unit, W * 0.33);
+      const rArch = isCompact ? Math.min(W * 0.34, 152) : Math.min(278 * unit, W * 0.33);
       arch = {
-        cy: H * 0.94,
+        cy: isCompact ? H * 0.90 : H * 0.94,
         r: rArch,
         tilt: 0,
         lean: 20 * DEG,
-        card: Math.min(chArch, rArch * 0.44),
+        card: isCompact ? Math.min(chArch, rArch * 0.44, 62) : Math.min(chArch, rArch * 0.44),
       };
 
-      // Compact micro-thumbnails (~14-16% of previous area) along a gentle, near-flat horizontal band (~90% less curvature)
+      // Compact micro-thumbnails along a gentle horizontal arc (tighter responsive scaling on portrait mobile)
       const availH = Math.max(360, H - navH - barH);
       const tiltOpen = 3 * DEG;
       const maxCardH = isCompact
-        ? Math.min(48, availH * 0.08)
+        ? Math.min(54, availH * 0.085)
         : Math.min(68 * unit, availH * 0.11);
-      const chOpen = Math.max(40, maxCardH);
+      const chOpen = Math.max(isCompact ? 44 : 40, maxCardH);
       const cwOpen = (chOpen * 9) / 16;
-      const rFlatOpen = isCompact ? Math.max(W * 4.5, 1800) : Math.max(W * 5.2, 6800);
-      const bandTopY = navH + (isCompact ? 54 : 84) + chOpen * 0.5;
+      const rFlatOpen = isCompact ? Math.max(W * 2.8, 960) : Math.max(W * 5.2, 6800);
+      const bandTopY = navH + (isCompact ? 38 : 84) + chOpen * 0.5;
       open = {
         cy: bandTopY,
         r: rFlatOpen,
         tilt: tiltOpen,
         lean: 4 * DEG,
         card: chOpen,
-        bandSpacing: cwOpen * 1.38,
+        bandSpacing: isCompact ? cwOpen * 1.32 : cwOpen * 1.38,
       };
 
       const camZ = H / 2 / Math.tan(15 * DEG);
+      renderer.setPixelRatio(getTargetDpr());
       renderer.setSize(W, H, false);
       bgUniforms.uResolution.value.set(W, H);
       fieldUniforms.uResolution.value.set(W, H);
@@ -948,9 +961,17 @@ export default function HaloArchHero({
     };
     measure();
 
+    let orientTimer = null;
+    const onOrientationChange = () => {
+      measure();
+      if (orientTimer) window.clearTimeout(orientTimer);
+      orientTimer = window.setTimeout(measure, 120);
+    };
     const resizeObserver =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     resizeObserver?.observe(rootEl);
+    window.addEventListener('resize', measure, { passive: true });
+    window.addEventListener('orientationchange', onOrientationChange, { passive: true });
 
     let offscreenPaused = false;
     let tabHiddenPaused = typeof document !== 'undefined' && document.hidden;
@@ -1877,9 +1898,13 @@ export default function HaloArchHero({
       disposed = true;
       cancelClickScan();
       stopLoop();
+      if (orientTimer) window.clearTimeout(orientTimer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', onOrientationChange);
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
+      renderer.domElement.removeEventListener('webglcontextlost', onWebglContextLost);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       rootEl.removeEventListener('wheel', onWheel);
       rootEl.removeEventListener('pointerleave', onHeroPointerLeave);
@@ -1951,7 +1976,7 @@ export default function HaloArchHero({
         backgroundColor: toolFinderMode ? 'transparent' : 'var(--color-background)',
         color: toolFinderMode ? '#F4F4F5' : 'var(--color-foreground)',
       }}
-      className={`hah-root relative w-full overflow-hidden transition-all duration-500 ease-out ${
+      className={`hah-root relative w-full overflow-hidden overflow-x-hidden transition-all duration-500 ease-out ${
         toolFinderMode
           ? toolFinderActive
             ? 'h-auto min-h-0'
@@ -2177,7 +2202,7 @@ export default function HaloArchHero({
             className={`pointer-events-none mx-auto flex w-full max-w-[1380px] flex-1 flex-col px-6 transition-all duration-500 ease-out md:px-10 lg:px-14 ${
               toolFinderActive
                 ? 'min-h-0 justify-start pb-2 pt-20'
-                : 'min-h-[calc(100vh-64px)] justify-end pb-8'
+                : 'min-h-[calc(100dvh-64px)] justify-end pb-8'
             }`}
           >
             {/* Lower Landscape Stage: 12-Column Split Command Deck (legible dark backdrop) */}
@@ -2267,7 +2292,7 @@ export default function HaloArchHero({
         ) : lightHeroContent ? (
           /* Light Mode Relocated Audit Block Snugly Below the Curved Reel Arch */
           <div
-            className={`pointer-events-none flex flex-1 flex-col items-center justify-start px-4 pb-6 pt-[164px] transition-[transform,opacity] duration-[480ms] delay-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:px-6 sm:pt-[196px] lg:pt-[220px] ${
+            className={`pointer-events-none flex flex-1 flex-col items-center justify-start px-4 pb-6 pt-[176px] transition-[transform,opacity] duration-[480ms] delay-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:px-6 sm:pt-[196px] lg:pt-[220px] ${
               revealed
                 ? 'translate-y-0 opacity-100'
                 : 'translate-y-[18px] opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100'
