@@ -56,6 +56,9 @@ def normalize_sync_pg_url(url: str) -> str:
         clean = clean.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
     elif clean.startswith("postgresql://") and "+psycopg" not in clean:
         clean = clean.replace("postgresql://", "postgresql+psycopg://", 1)
+    if clean and "sslmode=" not in clean and "localhost" not in clean and "127.0.0.1" not in clean:
+        sep = "&" if "?" in clean else "?"
+        clean = f"{clean}{sep}sslmode=require"
     return clean
 
 

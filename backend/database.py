@@ -17,6 +17,12 @@ from typing import Any, Dict, List, Optional, Tuple
 from dotenv import load_dotenv
 
 from creators_seed import SEED_CREATORS_500, build_profile_url
+from pg_compat import (
+    PG_INTEGRITY_ERROR,
+    get_pg_connection,
+    init_pg_schema,
+    is_postgres_url,
+)
 from security import (
     blind_index,
     decrypt_field,
@@ -35,7 +41,9 @@ from security import (
 )
 
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env", override=False)
 DB_PATH = BASE_DIR / "verity.db"
+_USE_POSTGRES = is_postgres_url(os.getenv("DATABASE_URL") or "")
 _DB_INIT_LOCK = threading.Lock()
 _DB_READY = False
 _OTP_TTL_MINUTES = 10
@@ -44,7 +52,13 @@ GOOGLE_ONLY_PASSWORD_SENTINEL = "!GOOGLE_ONLY!"
 OAUTH_ONLY_PASSWORD_SENTINEL = "!OAUTH_ONLY!"
 
 
-def _get_connection() -> sqlite3.Connection:
+def is_using_postgres() -> bool:
+    return _USE_POSTGRES
+
+
+def _get_connection() -> Any:
+    if _USE_POSTGRES:
+        return get_pg_connection()
     conn = sqlite3.connect(str(DB_PATH), check_same_thread=False, timeout=5.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode = WAL;")
@@ -536,12 +550,38 @@ def _otp_is_expired(expires_at_iso: Optional[str]) -> bool:
 
 
 def init_db(force: bool = False) -> None:
-    """Create/migrate hardened tables, seed Top 500 creators, vacuum purged pages, and chmod 0o600."""
+    """Create/migrate hardened tables (Supabase Postgres when DATABASE_URL is set, else local SQLite)."""
     global _DB_READY
     if _DB_READY and not force:
         return
     with _DB_INIT_LOCK:
         if _DB_READY and not force:
+            return
+        if _USE_POSTGRES:
+            with _get_connection() as conn:
+                init_pg_schema(conn)
+                now_iso = datetime.now(timezone.utc).isoformat()
+                for ver, name in (
+                    (1, "hardened_aes_argon2"),
+                    (2, "security_audit_v2"),
+                    (3, "google_oauth_gis"),
+                    (4, "unified_oauth_github"),
+                    (5, "admin_resolved_incidents"),
+                    (6, "audit_jobs_persistence"),
+                    (7, "campaigns_workspace"),
+                    (8, "evidence_cache_and_feedback"),
+                    (9, "creator_watchlists"),
+                    (10, "dpdp_rules_2025_foundations"),
+                    (11, "ai_cost_ledger_s3"),
+                    (12, "billing_webhooks_s6"),
+                ):
+                    conn.execute(
+                        "INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)",
+                        (ver, name, now_iso),
+                    )
+                _seed_creators_index_if_empty(conn)
+                _backfill_missing_profile_urls(conn)
+            _DB_READY = True
             return
         with _get_connection() as conn:
             did_migrate = _migrate_legacy_schema_if_needed(conn)
@@ -1668,7 +1708,7 @@ def record_webhook_event_if_new(*, provider: str, event_id: str, event_type: str
             )
             conn.commit()
             return True
-        except sqlite3.IntegrityError:
+        except (sqlite3.IntegrityError, PG_INTEGRITY_ERROR):
             return False
 
 
