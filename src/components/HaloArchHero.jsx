@@ -654,9 +654,15 @@ export default function HaloArchHero({
       if (t >= exitEnd) {
         hookEl.style.opacity = '0';
         hookEl.style.display = 'none';
+        hookEl.style.willChange = 'auto';
+        for (let wi = 0; wi < 4; wi += 1) {
+          const wEl = introWordRefs.current[wi];
+          if (wEl) wEl.style.willChange = 'auto';
+        }
         if (floorEl) {
           floorEl.style.opacity = '0';
           floorEl.style.display = 'none';
+          floorEl.style.willChange = 'auto';
         }
         return;
       }
@@ -743,12 +749,20 @@ export default function HaloArchHero({
 
     function _initHaloArchWebGL(THREE) {
 
+    const isMobileViewport = () => (rootEl.clientWidth || window.innerWidth) < 768;
+    const navMemory = typeof navigator !== 'undefined' ? navigator.deviceMemory : undefined;
+    const navCores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : undefined;
+    const isLowEndMobile =
+      isMobileViewport() &&
+      ((typeof navMemory === 'number' && navMemory <= 4) ||
+        (typeof navCores === 'number' && navCores <= 4));
+
     let renderer = null;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isLowEndMobile,
         alpha: true,
-        powerPreference: 'high-performance',
+        powerPreference: isLowEndMobile ? 'default' : 'high-performance',
       });
     } catch {
       setUseCssFallback(true);
@@ -758,9 +772,11 @@ export default function HaloArchHero({
       return undefined;
     }
 
-    // Keep desktop capped at 1.25 (unchanged fill-rate) and mobile/portrait capped at 2 for crisp 60fps
-    const getTargetDpr = () =>
-      Math.min(window.devicePixelRatio || 1, (rootEl.clientWidth || window.innerWidth) < 768 ? 2 : 1.25);
+    // Desktop capped at 1.25 (unchanged); mobile capped at 1.5 (1.25 on low-end <=4GB/<=4-core)
+    const getTargetDpr = () => {
+      const cap = !isMobileViewport() ? 1.25 : isLowEndMobile ? 1.25 : 1.5;
+      return Math.min(window.devicePixelRatio || 1, cap);
+    };
     renderer.setPixelRatio(getTargetDpr());
     renderer.autoClear = false;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -807,11 +823,11 @@ export default function HaloArchHero({
     bgQuad.frustumCulled = false;
     bgScene.add(bgQuad);
 
-    // 2. Magnetic Optical Field (~480 ultra-slender rounded micro-dashes, over shader / behind 3D cards)
+    // 2. Magnetic Optical Field (~480 dashes on desktop/flagship, 240 on low-end mobile)
     const fieldScene = new THREE.Scene();
-    const FIELD_COLS = 30;
-    const FIELD_ROWS = 16;
-    const FIELD_COUNT = FIELD_COLS * FIELD_ROWS; // 480 dashes
+    const FIELD_COLS = isLowEndMobile ? 20 : 30;
+    const FIELD_ROWS = isLowEndMobile ? 12 : 16;
+    const FIELD_COUNT = FIELD_COLS * FIELD_ROWS;
     const dashBaseGeo = new THREE.PlaneGeometry(1, 1);
     const fieldBasePos = new Float32Array(FIELD_COUNT * 2);
     const fieldSeeds = new Float32Array(FIELD_COUNT);
