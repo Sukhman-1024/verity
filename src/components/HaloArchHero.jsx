@@ -630,101 +630,21 @@ export default function HaloArchHero({
   wasPausedRef.current = !introActive;
   introActiveRef.current = introActive;
 
-  // Independent mount-time intro hook animation so mobile phones ALWAYS show
-  // "Done hoarding tech hype?" immediately (never blocked by WebGL warmup,
-  // clock mismatch, or iOS Safari visibility:hidden compositing bugs).
+  const [introDone, setIntroDone] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) || !introActive || toolFinderMode;
+  });
+
+  // Purely unmount the compositor-thread CSS intro overlay once finished (zero rAF loop)
   useEffect(() => {
-    const hookEl = introHookRef.current;
-    const floorEl = introFloorShadowRef.current;
-    const rootEl = rootRef.current;
-    if (!hookEl) return undefined;
-
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-
-    if (reducedMotion || !introActive || toolFinderMode || hasPlayedIntroRef.current) {
-      hookEl.style.display = 'none';
-      if (floorEl) floorEl.style.display = 'none';
+    if (introDone) return undefined;
+    if (!introActive || toolFinderMode) {
+      setIntroDone(true);
       return undefined;
     }
-
-    hasPlayedIntroRef.current = true;
-
-    hookEl.style.display = 'flex';
-    hookEl.style.opacity = '1';
-    if (floorEl) {
-      floorEl.style.display = 'block';
-    }
-
-    let rafId = null;
-    let originNow = null;
-    let cancelled = false;
-
-    const exitStart = (T.openStart - 0.28) + 0.65; // ~2.37s
-    const exitDur = 0.34;
-    const exitEnd = exitStart + exitDur; // ~2.71s
-
-    const tick = (now) => {
-      if (cancelled) return;
-      if (originNow === null) originNow = now;
-      const t = Math.max(0, (now - originNow) / 1000);
-
-      if (t >= exitEnd) {
-        hookEl.style.opacity = '0';
-        hookEl.style.display = 'none';
-        hookEl.style.willChange = 'auto';
-        for (let wi = 0; wi < 4; wi += 1) {
-          const wEl = introWordRefs.current[wi];
-          if (wEl) wEl.style.willChange = 'auto';
-        }
-        if (floorEl) {
-          floorEl.style.opacity = '0';
-          floorEl.style.display = 'none';
-          floorEl.style.willChange = 'auto';
-        }
-        return;
-      }
-
-      const driftP = easeOut3(clamp01(t / exitStart));
-      const exitP = t > exitStart ? easeOut3(clamp01((t - exitStart) / exitDur)) : 0;
-      const containerScale = lerp(lerp(1.06, 0.96, driftP), 0.84, exitP);
-      const containerOpacity = 1 - exitP;
-      const containerTy = -8 * exitP;
-
-      hookEl.style.opacity = containerOpacity.toFixed(3);
-      hookEl.style.transform = `translate3d(0, ${containerTy.toFixed(2)}px, 0) scale(${containerScale.toFixed(4)})`;
-
-      const isNarrow = ((rootEl?.clientWidth || window.innerWidth) < 640);
-      const startWordScale = isNarrow ? 1.18 : 1.52;
-      for (let wi = 0; wi < 4; wi += 1) {
-        const wEl = introWordRefs.current[wi];
-        if (!wEl) continue;
-        const wStart = 0.05 + wi * 0.14;
-        const wP = easeOut3(clamp01((t - wStart) / 0.48));
-        const wScale = lerp(startWordScale, 1.0, wP);
-        const wTy = lerp(-10, 0, wP);
-        wEl.style.opacity = wP.toFixed(3);
-        wEl.style.transform = `translate3d(0, ${wTy.toFixed(2)}px, 0) scale(${wScale.toFixed(4)})`;
-      }
-
-      if (floorEl) {
-        const shadowIn = easeOut3(clamp01((t - 0.05) / 0.85));
-        const shadowScaleX = lerp(1.18, 0.96, shadowIn);
-        const shadowOpacity = shadowIn * 0.85 * containerOpacity;
-        floorEl.style.opacity = shadowOpacity.toFixed(3);
-        floorEl.style.transform = `translate3d(0, 0, 0) scaleX(${shadowScaleX.toFixed(4)})`;
-      }
-
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
-      cancelled = true;
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-    };
-  }, [introActive, toolFinderMode]);
+    const timer = window.setTimeout(() => setIntroDone(true), 2760);
+    return () => window.clearTimeout(timer);
+  }, [introDone, introActive, toolFinderMode]);
 
   // Three.js WebGL 40-Card Halo Arch Choreography + Drag-to-Spin Inertia
   useEffect(() => {
@@ -2074,53 +1994,36 @@ export default function HaloArchHero({
       {/* Bespoke Leica / Zeiss Precision Optical Lens Overlay (pointer-events: none, zero neon) */}
       {/* Verity Vision scanner lens / reticle overlay removed per Light Mode redesign */}
 
-      {/* Word-by-Word Zoom-Out Intro Hook Text + Grounded Floor Shadow (independent of WebGL warmup) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center px-4 sm:px-6 top-[30%] sm:top-[clamp(14%,19svh,23%)]"
-        style={{ transform: 'translate3d(0, 0, 0)' }}
-      >
+      {/* Word-by-Word Intro Hook (pure compositor-thread CSS @keyframes — immune to WebGL stalls) */}
+      {!introDone && !toolFinderMode && (
         <div
-          ref={introHookRef}
-          className="flex flex-col items-center"
-          style={{
-            opacity: 1,
-            willChange: 'transform, opacity',
-            transform: 'translate3d(0, 0px, 0) scale(1.06)',
-          }}
+          aria-hidden="true"
+          className="hah-intro-hook pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center px-4 sm:px-6 top-[30%] sm:top-[clamp(14%,19svh,23%)]"
+          style={{ transform: 'translate3d(0, 0, 0)' }}
         >
-          <p className="max-w-4xl select-none whitespace-nowrap text-center font-serif text-[clamp(22px,6.8vw,34px)] sm:text-[clamp(28px,4.4vw,60px)] font-normal leading-[1.08] tracking-[-0.03em] text-[#111318]">
-            {['Done', 'hoarding', 'tech', 'hype?'].map((word, idx) => (
-              <span
-                key={word}
-                ref={(el) => {
-                  introWordRefs.current[idx] = el;
-                }}
-                className="inline-block will-change-transform mx-[0.14em]"
-                style={{
-                  opacity: 0,
-                  transform: 'translate3d(0, -10px, 0) scale(1.18)',
-                }}
-              >
-                {word}
-              </span>
-            ))}
-          </p>
-          {/* Soft elliptical floor shadow cast straight down onto the archival paper */}
-          <div
-            ref={introFloorShadowRef}
-            className="pointer-events-none mt-3 h-[14px] w-[72%] rounded-full sm:mt-5 sm:h-[20px] sm:w-[78%]"
-            style={{
-              opacity: 0,
-              willChange: 'transform, opacity',
-              filter: 'blur(7px)',
-              background:
-                'radial-gradient(ellipse at center, rgba(17, 19, 24, 0.24) 0%, rgba(17, 19, 24, 0.10) 45%, rgba(17, 19, 24, 0) 76%)',
-              transform: 'translate3d(0, 0, 0) scaleX(1.18)',
-            }}
-          />
+          <div className="hah-intro-container flex flex-col items-center">
+            <p className="max-w-4xl select-none whitespace-nowrap text-center font-serif text-[clamp(22px,6.8vw,34px)] sm:text-[clamp(28px,4.4vw,60px)] font-normal leading-[1.08] tracking-[-0.03em] text-[#111318]">
+              {['Done', 'hoarding', 'tech', 'hype?'].map((word, idx) => (
+                <span
+                  key={word}
+                  className="hah-intro-word inline-block mx-[0.14em]"
+                  style={{ animationDelay: `${50 + idx * 140}ms` }}
+                >
+                  {word}
+                </span>
+              ))}
+            </p>
+            {/* Feathered radial floor shadow without expensive GPU blur filter */}
+            <div
+              className="hah-intro-shadow pointer-events-none mt-3 h-[16px] w-[72%] rounded-full sm:mt-5 sm:h-[22px] sm:w-[78%]"
+              style={{
+                background:
+                  'radial-gradient(ellipse at center, rgba(17, 19, 24, 0.22) 0%, rgba(17, 19, 24, 0.09) 38%, rgba(17, 19, 24, 0) 74%)',
+              }}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Editorial Foreground Overlay Floating Cleanly Over the Studio Gallery Canvas */}
       <div className="hah-ui pointer-events-none relative z-30 mx-auto flex h-full w-full flex-col justify-between">

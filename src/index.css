@@ -382,6 +382,86 @@
   .tf-deck-right {
     animation: none !important;
   }
+  .hah-intro-hook {
+    display: none !important;
+  }
+}
+
+/* Compositor-thread intro hook ("Done hoarding tech hype?") — zero JS rAF jank */
+@keyframes hahIntroContainer {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.05);
+    opacity: 1;
+  }
+  87% {
+    transform: translate3d(0, 0, 0) scale(0.96);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -8px, 0) scale(0.86);
+    opacity: 0;
+  }
+}
+
+@keyframes hahIntroWordDesktop {
+  0% {
+    transform: translate3d(0, -10px, 0) scale(1.42);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes hahIntroWordMobile {
+  0% {
+    transform: translate3d(0, -8px, 0) scale(1.12);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes hahIntroShadow {
+  0% {
+    transform: translate3d(0, 0, 0) scaleX(1.14);
+    opacity: 0;
+  }
+  32% {
+    transform: translate3d(0, 0, 0) scaleX(0.98);
+    opacity: 0.85;
+  }
+  87% {
+    transform: translate3d(0, 0, 0) scaleX(0.96);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scaleX(0.9);
+    opacity: 0;
+  }
+}
+
+.hah-intro-container {
+  animation: hahIntroContainer 2.71s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hah-intro-word {
+  opacity: 0;
+  animation: hahIntroWordMobile 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (min-width: 640px) {
+  .hah-intro-word {
+    animation-name: hahIntroWordDesktop;
+  }
+}
+
+.hah-intro-shadow {
+  opacity: 0;
+  animation: hahIntroShadow 2.71s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Sprint S4: Lightweight pure-CSS archival backdrop fallback (mobile <768px & reduced-motion) */
