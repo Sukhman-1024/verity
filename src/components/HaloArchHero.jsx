@@ -1577,12 +1577,14 @@ export default function HaloArchHero({
             hookEl.style.transform = `translate3d(0, ${containerTy.toFixed(2)}px, 0) scale(${containerScale.toFixed(4)})`;
 
             // Stagger each of the 4 words cleanly (~0.14s apart starting at 0.05s)
+            const isNarrow = (rootEl.clientWidth || window.innerWidth) < 640;
+            const startWordScale = isNarrow ? 1.18 : 1.52;
             for (let wi = 0; wi < 4; wi += 1) {
               const wEl = introWordRefs.current[wi];
               if (!wEl) continue;
               const wStart = 0.05 + wi * 0.14;
               const wP = easeOut3(clamp01((t - wStart) / 0.48));
-              const wScale = lerp(1.52, 1.0, wP);
+              const wScale = lerp(startWordScale, 1.0, wP);
               const wTy = lerp(-10, 0, wP);
               wEl.style.opacity = wP.toFixed(3);
               wEl.style.transform = `translate3d(0, ${wTy.toFixed(2)}px, 0) scale(${wScale.toFixed(4)})`;
@@ -2012,8 +2014,7 @@ export default function HaloArchHero({
       {/* Word-by-Word Zoom-Out Intro Hook Text + Grounded Floor Shadow (pure DOM-ref animated) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 z-10 flex flex-col items-center px-6"
-        style={{ top: 'clamp(14%, 19svh, 23%)' }}
+        className="pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center px-4 sm:px-6 top-[31svh] sm:top-[clamp(14%,19svh,23%)]"
       >
         <div
           ref={introHookRef}
@@ -2025,7 +2026,7 @@ export default function HaloArchHero({
             transform: 'translate3d(0, 0px, 0) scale(1.06)',
           }}
         >
-          <p className="max-w-4xl select-none text-center font-serif text-[clamp(28px,4.4vw,60px)] font-normal leading-[1.08] tracking-[-0.03em] text-[#111318]">
+          <p className="max-w-4xl select-none whitespace-nowrap text-center font-serif text-[clamp(22px,6.8vw,34px)] sm:text-[clamp(28px,4.4vw,60px)] font-normal leading-[1.08] tracking-[-0.03em] text-[#111318]">
             {['Done', 'hoarding', 'tech', 'hype?'].map((word, idx) => (
               <span
                 key={word}
@@ -2035,7 +2036,7 @@ export default function HaloArchHero({
                 className="inline-block will-change-transform mx-[0.14em]"
                 style={{
                   opacity: 0,
-                  transform: 'translate3d(0, -10px, 0) scale(1.52)',
+                  transform: 'translate3d(0, -10px, 0) scale(1.18)',
                 }}
               >
                 {word}
@@ -2045,7 +2046,7 @@ export default function HaloArchHero({
           {/* Soft elliptical floor shadow cast straight down onto the archival paper */}
           <div
             ref={introFloorShadowRef}
-            className="pointer-events-none mt-4 h-[20px] w-[78%] rounded-full sm:mt-5"
+            className="pointer-events-none mt-3 h-[14px] w-[72%] rounded-full sm:mt-5 sm:h-[20px] sm:w-[78%]"
             style={{
               opacity: 0,
               visibility: 'hidden',
