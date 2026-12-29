@@ -613,7 +613,95 @@ export default function HaloArchHero({
   wasPausedRef.current = !introActive;
   introActiveRef.current = introActive;
 
-  // Three.js WebGL 40-Card Halo Arch Choreography + Drag-to-Spin Inertia (lazy-loaded on desktop only)
+  // Independent mount-time intro hook animation so mobile phones ALWAYS show
+  // "Done hoarding tech hype?" immediately (never blocked by WebGL warmup,
+  // clock mismatch, or iOS Safari visibility:hidden compositing bugs).
+  useEffect(() => {
+    const hookEl = introHookRef.current;
+    const floorEl = introFloorShadowRef.current;
+    const rootEl = rootRef.current;
+    if (!hookEl) return undefined;
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+    if (reducedMotion || !introActive || toolFinderMode) {
+      hookEl.style.display = 'none';
+      if (floorEl) floorEl.style.display = 'none';
+      return undefined;
+    }
+
+    hookEl.style.display = 'flex';
+    hookEl.style.opacity = '1';
+    if (floorEl) {
+      floorEl.style.display = 'block';
+    }
+
+    let rafId = null;
+    let originNow = null;
+    let cancelled = false;
+
+    const exitStart = (T.openStart - 0.28) + 0.65; // ~2.37s
+    const exitDur = 0.34;
+    const exitEnd = exitStart + exitDur; // ~2.71s
+
+    const tick = (now) => {
+      if (cancelled) return;
+      if (originNow === null) originNow = now;
+      const t = Math.max(0, (now - originNow) / 1000);
+
+      if (t >= exitEnd) {
+        hookEl.style.opacity = '0';
+        hookEl.style.display = 'none';
+        if (floorEl) {
+          floorEl.style.opacity = '0';
+          floorEl.style.display = 'none';
+        }
+        return;
+      }
+
+      const driftP = easeOut3(clamp01(t / exitStart));
+      const exitP = t > exitStart ? easeOut3(clamp01((t - exitStart) / exitDur)) : 0;
+      const containerScale = lerp(lerp(1.06, 0.96, driftP), 0.84, exitP);
+      const containerOpacity = 1 - exitP;
+      const containerTy = -8 * exitP;
+
+      hookEl.style.opacity = containerOpacity.toFixed(3);
+      hookEl.style.transform = `translate3d(0, ${containerTy.toFixed(2)}px, 0) scale(${containerScale.toFixed(4)})`;
+
+      const isNarrow = ((rootEl?.clientWidth || window.innerWidth) < 640);
+      const startWordScale = isNarrow ? 1.18 : 1.52;
+      for (let wi = 0; wi < 4; wi += 1) {
+        const wEl = introWordRefs.current[wi];
+        if (!wEl) continue;
+        const wStart = 0.05 + wi * 0.14;
+        const wP = easeOut3(clamp01((t - wStart) / 0.48));
+        const wScale = lerp(startWordScale, 1.0, wP);
+        const wTy = lerp(-10, 0, wP);
+        wEl.style.opacity = wP.toFixed(3);
+        wEl.style.transform = `translate3d(0, ${wTy.toFixed(2)}px, 0) scale(${wScale.toFixed(4)})`;
+      }
+
+      if (floorEl) {
+        const shadowIn = easeOut3(clamp01((t - 0.05) / 0.85));
+        const shadowScaleX = lerp(1.18, 0.96, shadowIn);
+        const shadowOpacity = shadowIn * 0.85 * containerOpacity;
+        floorEl.style.opacity = shadowOpacity.toFixed(3);
+        floorEl.style.transform = `translate3d(0, 0, 0) scaleX(${shadowScaleX.toFixed(4)})`;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      cancelled = true;
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [introActive, toolFinderMode]);
+
+  // Three.js WebGL 40-Card Halo Arch Choreography + Drag-to-Spin Inertia
   useEffect(() => {
     const rootEl = rootRef.current;
     const container = canvasWrapRef.current;
@@ -1541,68 +1629,6 @@ export default function HaloArchHero({
         ? T.duration
         : Math.max(0, (now - startRef.current) / 1000);
 
-      // Word-by-word zoom-out intro hook + grounded floor shadow (pure DOM ref mutation — zero setState)
-      const hookEl = introHookRef.current;
-      const floorEl = introFloorShadowRef.current;
-      if (hookEl) {
-        const exitStart = (T.openStart - 0.28) + 0.65; // +0.65s delayed exit (~2.37s)
-        const exitDur = 0.30;
-        const exitEnd = exitStart + exitDur; // ~2.67s
-        if (reducedMotion || t >= exitEnd) {
-          if (hookEl.style.visibility !== 'hidden') {
-            hookEl.style.visibility = 'hidden';
-            hookEl.style.opacity = '0';
-          }
-          if (floorEl && floorEl.style.visibility !== 'hidden') {
-            floorEl.style.visibility = 'hidden';
-            floorEl.style.opacity = '0';
-          }
-        } else {
-          const driftP = easeOut3(clamp01(t / exitStart));
-          const exitP = t > exitStart ? easeOut3(clamp01((t - exitStart) / exitDur)) : 0;
-          const containerScale = lerp(lerp(1.06, 0.96, driftP), 0.84, exitP);
-          const containerOpacity = 1 - exitP;
-          const containerTy = -8 * exitP;
-
-          if (containerOpacity <= 0.001) {
-            hookEl.style.visibility = 'hidden';
-            hookEl.style.opacity = '0';
-            if (floorEl) {
-              floorEl.style.visibility = 'hidden';
-              floorEl.style.opacity = '0';
-            }
-          } else {
-            hookEl.style.visibility = 'visible';
-            hookEl.style.opacity = containerOpacity.toFixed(3);
-            hookEl.style.transform = `translate3d(0, ${containerTy.toFixed(2)}px, 0) scale(${containerScale.toFixed(4)})`;
-
-            // Stagger each of the 4 words cleanly (~0.14s apart starting at 0.05s)
-            const isNarrow = (rootEl.clientWidth || window.innerWidth) < 640;
-            const startWordScale = isNarrow ? 1.18 : 1.52;
-            for (let wi = 0; wi < 4; wi += 1) {
-              const wEl = introWordRefs.current[wi];
-              if (!wEl) continue;
-              const wStart = 0.05 + wi * 0.14;
-              const wP = easeOut3(clamp01((t - wStart) / 0.48));
-              const wScale = lerp(startWordScale, 1.0, wP);
-              const wTy = lerp(-10, 0, wP);
-              wEl.style.opacity = wP.toFixed(3);
-              wEl.style.transform = `translate3d(0, ${wTy.toFixed(2)}px, 0) scale(${wScale.toFixed(4)})`;
-            }
-
-            // Grounded elliptical floor shadow tightening beneath the floating text
-            if (floorEl) {
-              const shadowIn = easeOut3(clamp01((t - 0.05) / 0.85));
-              const shadowScaleX = lerp(1.18, 0.96, shadowIn);
-              const shadowOpacity = shadowIn * 0.85 * containerOpacity;
-              floorEl.style.visibility = shadowOpacity <= 0.001 ? 'hidden' : 'visible';
-              floorEl.style.opacity = shadowOpacity.toFixed(3);
-              floorEl.style.transform = `translate3d(0, 0, 0) scaleX(${shadowScaleX.toFixed(4)})`;
-            }
-          }
-        }
-      }
-
       if (!didSky && t >= T.skyStart) {
         didSky = true;
         setBackdropVisible(true);
@@ -2011,17 +2037,17 @@ export default function HaloArchHero({
       {/* Bespoke Leica / Zeiss Precision Optical Lens Overlay (pointer-events: none, zero neon) */}
       {/* Verity Vision scanner lens / reticle overlay removed per Light Mode redesign */}
 
-      {/* Word-by-Word Zoom-Out Intro Hook Text + Grounded Floor Shadow (pure DOM-ref animated) */}
+      {/* Word-by-Word Zoom-Out Intro Hook Text + Grounded Floor Shadow (independent of WebGL warmup) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center px-4 sm:px-6 top-[31svh] sm:top-[clamp(14%,19svh,23%)]"
+        className="pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center px-4 sm:px-6 top-[30%] sm:top-[clamp(14%,19svh,23%)]"
+        style={{ transform: 'translate3d(0, 0, 0)' }}
       >
         <div
           ref={introHookRef}
           className="flex flex-col items-center"
           style={{
-            opacity: 0,
-            visibility: 'hidden',
+            opacity: 1,
             willChange: 'transform, opacity',
             transform: 'translate3d(0, 0px, 0) scale(1.06)',
           }}
@@ -2049,7 +2075,6 @@ export default function HaloArchHero({
             className="pointer-events-none mt-3 h-[14px] w-[72%] rounded-full sm:mt-5 sm:h-[20px] sm:w-[78%]"
             style={{
               opacity: 0,
-              visibility: 'hidden',
               willChange: 'transform, opacity',
               filter: 'blur(7px)',
               background:
