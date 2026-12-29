@@ -2144,37 +2144,35 @@ export default function HaloArchHero({
             <div className="relative z-30 flex shrink-0 items-center justify-end md:justify-self-end">
 
               <div
-                className={`pointer-events-auto flex items-center gap-1.5 transition-[transform,opacity] duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:gap-2.5 ${
+                className={`pointer-events-auto flex items-center gap-1 transition-[transform,opacity] duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:gap-2.5 ${
                   revealed
                     ? 'translate-y-0 opacity-100'
                     : 'pointer-events-none translate-y-[18px] opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100'
                 }`}
               >
-                {/* Mobile quick Tool Finder + Top 500 Index (white over twilight top sky) */}
+                {/* Mobile quick Tool Finder + Verity Index (white over twilight top sky) */}
                 {onOpenToolFinder && (
                   <button
                     type="button"
                     onClick={onOpenToolFinder}
-                    aria-label={toolFinderMode ? 'Tools — Exit Tool Finder' : 'Tools — Tool Finder'}
+                    aria-label={toolFinderMode ? 'Exit Tool Finder' : 'Tool Finder'}
                     aria-pressed={toolFinderMode}
-                    className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-all duration-150 active:scale-[0.985] md:hidden ${
+                    className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-all duration-150 active:scale-[0.985] sm:h-9 sm:px-3 sm:text-[12px] md:hidden ${
                       toolFinderMode
                         ? 'border border-white/[0.07] bg-white/[0.12] text-white'
                         : 'bg-white/[0.12] text-white/95 backdrop-blur-md hover:bg-white/[0.18]'
                     }`}
                   >
-                    {toolFinderMode ? (
+                    {toolFinderMode && (
                       <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                    ) : (
-                      <Compass className="h-[12px] w-[12px] shrink-0" strokeWidth={1.85} aria-hidden="true" />
                     )}
-                    <span>Tools</span>
+                    <span>Tool Finder</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => onOpenCreatorsIndex?.('all')}
-                  className="inline-flex h-10 shrink-0 items-center px-1.5 font-inter text-[12px] font-medium text-white/85 transition-colors hover:text-white sm:h-9 sm:px-2 md:hidden"
+                  className="inline-flex h-9 shrink-0 items-center whitespace-nowrap px-1 font-inter text-[11.5px] font-medium text-white/85 transition-colors hover:text-white sm:px-2 sm:text-[12px] md:hidden"
                 >
                   Index
                 </button>

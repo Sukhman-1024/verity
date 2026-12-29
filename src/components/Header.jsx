@@ -441,25 +441,23 @@ export default function Header({
         </nav>
 
         {/* Right: Mobile Tool Finder + Account Controls */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:justify-self-end">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2 md:justify-self-end">
           {onOpenToolFinder && (
             <button
               type="button"
               onClick={onOpenToolFinder}
-              aria-label="Tool Finder"
+              aria-label={toolFinderMode ? 'Exit Tool Finder' : 'Tool Finder'}
               aria-pressed={toolFinderMode}
-              className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium tracking-[-0.01em] transition-all duration-150 active:scale-[0.985] md:hidden ${
+              className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-medium tracking-[-0.01em] transition-all duration-150 active:scale-[0.985] sm:h-9 sm:px-3 sm:text-[12px] md:hidden ${
                 toolFinderMode
                   ? 'border border-white/[0.07] bg-white/[0.12] text-white'
                   : 'bg-white/95 text-[#111318] shadow-[0_2px_10px_rgba(17,19,24,0.06),0_0_0_1px_rgba(17,19,24,0.05)]'
               }`}
             >
-              {toolFinderMode ? (
+              {toolFinderMode && (
                 <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-              ) : (
-                <Compass className="h-[12px] w-[12px] shrink-0" strokeWidth={1.85} aria-hidden="true" />
               )}
-              <span>Tools</span>
+              <span>Tool Finder</span>
             </button>
           )}
           <AccountControls
