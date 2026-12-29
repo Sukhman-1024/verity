@@ -158,17 +158,33 @@ const LIQUID_HORIZON_FRAG = /* glsl */ `
     warpedUv += vec2(uMouseVel.x, uMouseVel.y) * (warpMask * 1.15);
 
     // Domain-warped FBM aurora / atmospheric silk ribbons
+    // Early-exit during initial intro before sky reveal — skips 15 snoise()/pixel
+    vec3 lPaper = vec3(0.9647, 0.9569, 0.9373);    // #F6F4EF
+    if (uReveal <= 0.001) {
+      float introGrain = (hashGrain(gl_FragCoord.xy) - 0.5) * 0.022;
+      gl_FragColor = vec4(clamp(lPaper + introGrain, 0.0, 1.0), 1.0);
+      return;
+    }
+
     float t = uTime * 0.14;
     vec2 np = vec2(warpedUv.x * aspect * 0.92, warpedUv.y * 1.35);
-    vec2 q = vec2(
-      fbm(np + vec2(0.0, t * 0.8)),
-      fbm(np + vec2(5.2, 1.3 - t * 0.65))
-    );
-    vec2 r = vec2(
-      fbm(np + 0.72 * q + vec2(1.7, 9.2) + t * 0.42),
-      fbm(np + 0.72 * q + vec2(8.3, 2.8) - t * 0.36)
-    );
-    float silk = fbm(np + 0.65 * r);
+    float silk;
+    vec2 q;
+    if (aspect < 0.85) {
+      // Lean mobile portrait path: 2 FBM calls instead of 5 (~60% less GPU work)
+      q = vec2(fbm(np + vec2(0.0, t * 0.7)), 0.0);
+      silk = fbm(np + vec2(q.x * 0.6, -t * 0.38));
+    } else {
+      q = vec2(
+        fbm(np + vec2(0.0, t * 0.8)),
+        fbm(np + vec2(5.2, 1.3 - t * 0.65))
+      );
+      vec2 r = vec2(
+        fbm(np + 0.72 * q + vec2(1.7, 9.2) + t * 0.42),
+        fbm(np + 0.72 * q + vec2(8.3, 2.8) - t * 0.36)
+      );
+      silk = fbm(np + 0.65 * r);
+    }
     float ribbon = smoothstep(-0.35, 0.65, silk + 0.35 * q.x);
     float fineWave = 0.5 + 0.5 * sin(warpedUv.y * 8.5 + silk * 3.4 - t * 1.1);
 
@@ -177,7 +193,6 @@ const LIQUID_HORIZON_FRAG = /* glsl */ `
     vec3 lTopSoft = vec3(0.2745, 0.2902, 0.4235);    // #464A6C
     vec3 lMauve   = vec3(0.7255, 0.6235, 0.6588);    // #B99FA8
     vec3 lPeach   = vec3(0.8980, 0.8118, 0.7608);    // #E5CFC2
-    vec3 lPaper   = vec3(0.9647, 0.9569, 0.9373);    // #F6F4EF
 
     float lY = clamp(uv.y + (ribbon - 0.5) * 0.085, 0.0, 1.0);
     vec3 lightCol = mix(lPaper, lPeach, smoothstep(0.32, 0.49, lY));
@@ -442,9 +457,10 @@ function drawRoundedRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function cardCanvas(img = null, targetCanvas = null, cardIndex = 0) {
-  const w = 432;
-  const h = 640;
+function cardCanvas(img = null, targetCanvas = null, cardIndex = 0, compact = false) {
+  const w = compact ? 180 : 432;
+  const h = compact ? 267 : 640;
+  const cornerR = compact ? 12 : 28;
   const canvas = targetCanvas || document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -454,7 +470,7 @@ function cardCanvas(img = null, targetCanvas = null, cardIndex = 0) {
   ctx.clearRect(0, 0, w, h);
 
   ctx.save();
-  drawRoundedRectPath(ctx, 2, 2, w - 4, h - 4, 28);
+  drawRoundedRectPath(ctx, 2, 2, w - 4, h - 4, cornerR);
   ctx.clip();
 
   if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -587,6 +603,7 @@ export default function HaloArchHero({
   const [tfUploadedFileName, setTfUploadedFileName] = useState('');
 
   const introActiveRef = useRef(introActive);
+  const hasPlayedIntroRef = useRef(false);
   const toolFinderModeRef = useRef(toolFinderMode);
   toolFinderModeRef.current = toolFinderMode;
   const wasPausedRef = useRef(!introActive);
@@ -626,11 +643,13 @@ export default function HaloArchHero({
       typeof window !== 'undefined' &&
       Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-    if (reducedMotion || !introActive || toolFinderMode) {
+    if (reducedMotion || !introActive || toolFinderMode || hasPlayedIntroRef.current) {
       hookEl.style.display = 'none';
       if (floorEl) floorEl.style.display = 'none';
       return undefined;
     }
+
+    hasPlayedIntroRef.current = true;
 
     hookEl.style.display = 'flex';
     hookEl.style.opacity = '1';
@@ -883,11 +902,12 @@ export default function HaloArchHero({
 
     for (let k = 0; k < n; k += 1) {
       const url = getCardUrl(cards[k]);
-      const cacheKey = `${k}:${url}`;
+      const compactCards = isMobileViewport();
+      const cacheKey = `${compactCards ? 'sm' : 'lg'}:${k}:${url}`;
       const cachedImg = IMAGE_CACHE.get(url) || null;
       let texCanvas = CARD_CANVAS_CACHE.get(cacheKey);
       if (!texCanvas) {
-        texCanvas = cardCanvas(cachedImg, null, k);
+        texCanvas = cardCanvas(cachedImg, null, k, compactCards);
         if (cachedImg) {
           CARD_CANVAS_CACHE.set(cacheKey, texCanvas);
         }
@@ -917,11 +937,12 @@ export default function HaloArchHero({
     let disposed = false;
     cards.forEach((card, idx) => {
       const url = getCardUrl(card);
-      const cacheKey = `${idx}:${url}`;
+      const compactCards = isMobileViewport();
+      const cacheKey = `${compactCards ? 'sm' : 'lg'}:${idx}:${url}`;
       if (CARD_CANVAS_CACHE.has(cacheKey)) return;
       loadImage(url, 20000).then((img) => {
         if (disposed || !img) return;
-        cardCanvas(img, cardCanvases[idx], idx);
+        cardCanvas(img, cardCanvases[idx], idx, compactCards);
         CARD_CANVAS_CACHE.set(cacheKey, cardCanvases[idx]);
         textures[idx].needsUpdate = true;
       });
@@ -2271,9 +2292,9 @@ export default function HaloArchHero({
                         setHeroUrl(e.target.value);
                         if (heroInputError) setHeroInputError(null);
                       }}
-                      placeholder="Paste a 'Comment LINK' tech reel, YouTube Short, X post, or Reddit thread..."
+                      placeholder={typeof window !== 'undefined' && window.innerWidth < 640 ? "Paste URL..." : "Paste a 'Comment LINK' tech reel, YouTube Short, X post, or Reddit thread..."}
                       aria-label="Paste a 'Comment LINK' tech reel, YouTube Short, X post, or Reddit thread"
-                      className="min-w-0 flex-1 bg-transparent pl-5 pr-2 font-sans text-[14.5px] text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus-visible:outline-none"
+                      className="min-w-0 flex-1 bg-transparent pl-4 pr-2 font-sans text-[14px] sm:pl-5 sm:text-[14.5px] text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus-visible:outline-none"
                     />
                     <button
                       type="submit"
