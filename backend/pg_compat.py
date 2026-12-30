@@ -339,6 +339,7 @@ def get_pg_pool() -> Any:
                 "autocommit": False,
                 "prepare_threshold": None,  # Required for Supavisor transaction pooler (:6543)
                 "row_factory": dict_row,
+                "connect_timeout": 10,
             },
         )
         _POOL = pool
