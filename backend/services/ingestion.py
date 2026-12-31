@@ -1215,7 +1215,7 @@ def _download_thumbnail(thumbnail_url: Optional[str], video_id: Optional[str], j
     thumb_path = job_dir / "thumbnail.jpg"
     for cand in candidates:
         try:
-            resp = requests.get(cand, timeout=15)
+            resp = requests.get(cand, timeout=5)
             resp.raise_for_status()
             if resp.content:
                 thumb_path.write_bytes(resp.content)
@@ -1462,6 +1462,8 @@ def _is_ytdlp_bot_or_timeout_error(exc: Optional[Exception]) -> bool:
     """Detect datacenter bot-blocks, rate limits, or network timeouts to skip redundant yt-dlp retries."""
     if exc is None:
         return False
+    if isinstance(exc, TimeoutError):
+        return True
     msg = str(exc).lower()
     markers = (
         "sign in to confirm",
@@ -1533,27 +1535,58 @@ def run_youtube_engine(
         fut_player = yt_pool.submit(_fetch_youtube_player_response_metadata, video_id) if video_id else None
         fut_transcript = yt_pool.submit(_fetch_youtube_transcript_fallback, video_id) if video_id else None
 
-        # Collect fast HTTP metadata first (~0.5-1.5s) before waiting briefly on yt-dlp
-        if fut_oembed is not None:
-            try:
-                oembed_meta = fut_oembed.result(timeout=3.0) or {}
-            except Exception:
-                oembed_meta = {}
-        if fut_player is not None:
-            try:
-                player_meta = fut_player.result(timeout=4.0) or {}
-            except Exception:
-                player_meta = {}
-        if fut_transcript is not None:
-            try:
-                prefetched_transcript = fut_transcript.result(timeout=4.0)
-            except Exception:
-                prefetched_transcript = (None, 0.0)
+        # Single shared 6.0s wall-clock deadline across all 4 metadata/transcript workers
+        # (replaces sequential 3s + 4s + 4s + 5.5s = 16.5s waits on 10-15m videos).
+        meta_deadline = time.monotonic() + 6.0
+        pending = {f for f in (fut_oembed, fut_player, fut_transcript, fut_ydl) if f is not None}
+        while pending:
+            remaining = meta_deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            done, pending = wait(pending, timeout=remaining, return_when=FIRST_COMPLETED)
+            if not done:
+                break
+            if fut_oembed in done:
+                try:
+                    oembed_meta = fut_oembed.result() or {}
+                except Exception:
+                    oembed_meta = {}
+            if fut_player in done:
+                try:
+                    player_meta = fut_player.result() or {}
+                except Exception:
+                    player_meta = {}
+            if fut_transcript in done:
+                try:
+                    prefetched_transcript = fut_transcript.result()
+                except Exception:
+                    prefetched_transcript = (None, 0.0)
+            if fut_ydl in done:
+                try:
+                    info = fut_ydl.result() or {}
+                except Exception as exc:
+                    metadata_error = exc
 
-        try:
-            info = fut_ydl.result(timeout=5.5) or {}
-        except Exception as exc:
-            metadata_error = exc
+            # Early-exit if fast HTTP already gave us metadata + valid captions
+            # (or captionTracks inside ytInitialPlayerResponse) so we don't stall on yt-dlp.
+            has_http_meta = bool(oembed_meta or player_meta)
+            has_http_caps = _is_valid_youtube_captions(prefetched_transcript[0]) or bool(
+                player_meta.get("caption_tracks")
+            )
+            if has_http_meta and has_http_caps and fut_ydl in pending:
+                # Give yt-dlp at most 0.4s grace if it's nearly done (for storyboards), then move on.
+                if fut_ydl.done():
+                    try:
+                        info = fut_ydl.result() or {}
+                    except Exception as exc:
+                        metadata_error = exc
+                    break
+                if time.monotonic() > (meta_deadline - 3.5):
+                    metadata_error = TimeoutError("Fast HTTP metadata & captions ready; skipped slow yt-dlp")
+                    break
+
+        if not info and fut_ydl in pending and metadata_error is None:
+            metadata_error = TimeoutError("yt-dlp metadata exceeded 6.0s shared deadline")
     finally:
         # Critical: never block on a stuck yt-dlp thread (with-block calls shutdown(wait=True)!)
         yt_pool.shutdown(wait=False, cancel_futures=True)
