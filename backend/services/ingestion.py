@@ -195,7 +195,7 @@ def _try_instagram_ytdlp(clean_url: str, job_dir: Path) -> Optional[Dict[str, An
     ydl_opts = _build_ydl_opts(
         job_dir,
         for_download=True,
-        format="best[height<=720][ext=mp4]/best[height<=720]/best",
+        format="best[height<=480][ext=mp4]/best[height<=720][ext=mp4]/best",
         socket_timeout=5,
         retries=0,
         fragment_retries=0,
@@ -438,16 +438,14 @@ def run_instagram_engine(
             "transcript_segments": transcript_segments,
         }
 
-    # Inspect /embed/captioned/ for /p/ URLs first:
-    # - Direct video URL -> finish immediately as video
-    # - Multi-slide image carousel (non-video) -> fast-path as carousel (skip FFmpeg/yt-dlp)
-    # - Single image or video_metadata_only -> STILL probe Apify/yt-dlp so /p/ videos whose
-    #   embed HTML hides video_url are classified as real videos, not IMAGE POST!
+    # Fast-path /embed/captioned/ for BOTH /p/ AND /reel/ URLs when Apify isn't configured:
+    # avoids waiting 15-35s on yt-dlp when Instagram's embed HTML already exposes a direct video_url.
     deferred_image_embed: Optional[Dict[str, Any]] = None
     fallback_embed_meta: Optional[Dict[str, Any]] = None
-    if ig_kind == "p" and shortcode:
+    apify_token = (os.getenv("APIFY_TOKEN") or "").strip()
+    if shortcode and (ig_kind == "p" or not apify_token):
         _report(30, "Downloading media stream...")
-        fast_embed = _try_instagram_embed(shortcode, job_dir, timeout=6)
+        fast_embed = _try_instagram_embed(shortcode, job_dir, timeout=5)
         if fast_embed:
             fallback_embed_meta = fast_embed
             if fast_embed["kind"] == "video":
@@ -463,13 +461,12 @@ def run_instagram_engine(
             if fast_embed["kind"] == "image":
                 # Fast-path static /p/ photo posts straight to image pipeline
                 # (skips 10-18s yt-dlp video retries and audio/Whisper extraction).
-                if not fast_embed.get("has_video_hint"):
+                if ig_kind == "p" and not fast_embed.get("has_video_hint"):
                     return _finish_non_video_post(fast_embed)
                 deferred_image_embed = fast_embed
 
     _report(30, "Downloading media stream...")
     video_dl: Optional[Dict[str, Any]] = None
-    apify_token = (os.getenv("APIFY_TOKEN") or "").strip()
     if apify_token:
         video_dl = _try_apify_instagram(clean_url, job_dir, apify_token)
 
@@ -492,7 +489,7 @@ def run_instagram_engine(
                 try:
                     emb = _ig_http_get(
                         f"https://www.instagram.com/p/{shortcode}/embed/captioned/",
-                        timeout=8,
+                        timeout=4,
                     )
                     if getattr(emb, "status_code", 0) == 200 and emb.text:
                         emb_meta = _parse_instagram_embed_html(emb.text)
