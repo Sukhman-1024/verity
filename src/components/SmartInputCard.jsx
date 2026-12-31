@@ -242,7 +242,9 @@ export default function SmartInputCard({
 
   const placeholderText =
     (platformHint && PLATFORM_PLACEHOLDERS[platformHint]) ||
-    'Paste Instagram, YouTube, Reddit, or X URL…';
+    (typeof window !== 'undefined' && window.innerWidth < 640
+      ? 'Paste URL to analyze…'
+      : 'Paste Instagram, YouTube, Reddit, or X URL…');
 
   return (
     <section className={`relative z-10 mx-auto w-full text-center ${inHero ? 'max-w-[820px]' : 'max-w-4xl'}`}>
@@ -306,7 +308,7 @@ export default function SmartInputCard({
               role="tab"
               aria-selected={mode === 'url'}
               onClick={() => handleModeChange('url')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-all duration-150 ${
+              className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-all duration-150 sm:min-h-0 ${
                 mode === 'url'
                   ? 'bg-white text-[#111318] shadow-[0_1px_3px_rgba(17,19,24,0.08)]'
                   : 'bg-transparent text-zinc-600 hover:text-[#111318]'
@@ -320,7 +322,7 @@ export default function SmartInputCard({
               role="tab"
               aria-selected={mode === 'upload'}
               onClick={() => handleModeChange('upload')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-all duration-150 ${
+              className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-all duration-150 sm:min-h-0 ${
                 mode === 'upload'
                   ? 'bg-white text-[#111318] shadow-[0_1px_3px_rgba(17,19,24,0.08)]'
                   : 'bg-transparent text-zinc-600 hover:text-[#111318]'
@@ -334,7 +336,7 @@ export default function SmartInputCard({
               role="tab"
               aria-selected={mode === 'batch'}
               onClick={() => handleModeChange('batch')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-all duration-150 ${
+              className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-all duration-150 sm:min-h-0 ${
                 mode === 'batch'
                   ? 'bg-white text-[#111318] shadow-[0_1px_3px_rgba(17,19,24,0.08)]'
                   : 'bg-transparent text-zinc-600 hover:text-[#111318]'

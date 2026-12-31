@@ -646,6 +646,17 @@ export default function HaloArchHero({
     return () => window.clearTimeout(timer);
   }, [introDone, introActive, toolFinderMode]);
 
+  // Failsafe reveal timer: guarantees the full UI (navbar, headline, Paste URL card)
+  // ALWAYS becomes visible on real mobile phones even if WebGL pauses/stalls.
+  useEffect(() => {
+    const failsafe = window.setTimeout(() => {
+      setBackdropVisible(true);
+      setRevealed(true);
+      setScrollCueVisible(true);
+    }, 3800);
+    return () => window.clearTimeout(failsafe);
+  }, []);
+
   // Three.js WebGL 40-Card Halo Arch Choreography + Drag-to-Spin Inertia
   useEffect(() => {
     const rootEl = rootRef.current;
@@ -2242,12 +2253,13 @@ export default function HaloArchHero({
                   <button
                     type="button"
                     onClick={() => onExitToolFinder?.()}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 text-zinc-300 transition-colors hover:text-white sm:min-h-0"
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.14] bg-white/[0.06] px-3.5 py-2 text-[11.5px] font-medium text-zinc-200 transition-colors hover:border-white/25 hover:bg-white/[0.12] hover:text-white sm:min-h-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-xs sm:text-zinc-300"
                   >
-                    <kbd className="rounded-[4px] border border-white/[0.18] bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-zinc-200">
+                    <kbd className="hidden rounded-[4px] border border-white/[0.18] bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-zinc-200 sm:inline-flex">
                       ESC
                     </kbd>
-                    <span>to exit</span>
+                    <span className="sm:hidden">← Exit</span>
+                    <span className="hidden sm:inline">to exit</span>
                   </button>
                 </div>
               </div>

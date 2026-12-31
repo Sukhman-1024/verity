@@ -1206,7 +1206,7 @@ export default function CreatorsIndexModal({
                     triggerLiveSearch();
                   }
                 }}
-                placeholder="Search creator or @handle"
+                placeholder={typeof window !== 'undefined' && window.innerWidth < 640 ? 'Search @handle…' : 'Search creator or @handle'}
                 aria-label="Search creators"
                 className="h-9 w-full rounded-xl border border-zinc-200/80 bg-zinc-900/[0.04] pl-8 pr-8 text-[12.5px] text-[#111318] placeholder-zinc-400 transition-colors focus:border-zinc-400 focus:outline-none"
               />
@@ -1268,7 +1268,8 @@ export default function CreatorsIndexModal({
         </div>
 
         {/* Slim Filter Bar: Platform Tabs + Dynamic Topic Chips */}
-        <div className="relative z-10 flex items-center justify-between gap-3 overflow-x-auto border-b border-zinc-200/70 px-5 py-2.5 sm:px-6">
+        <div className="relative z-10 border-b border-zinc-200/70">
+          <div className="flex items-center justify-between gap-3 overflow-x-auto px-4 py-2.5 pr-10 sm:px-6 sm:pr-6">
           <div
             role="tablist"
             aria-label="Filter creators by platform"
@@ -1336,6 +1337,11 @@ export default function CreatorsIndexModal({
               })}
             </div>
           )}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#FAF8F4] to-transparent sm:hidden"
+          />
         </div>
 
         {/* Master-Detail Split-Pane Workspace */}

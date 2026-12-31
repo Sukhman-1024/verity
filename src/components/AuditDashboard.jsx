@@ -648,19 +648,19 @@ function CreatorHeaderBar({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-black/[0.06] pt-3">
+        <div className="grid grid-cols-2 gap-2 border-t border-black/[0.06] pt-3 sm:flex sm:flex-wrap sm:items-center">
           {!isSlopMode && (
             <div
               role="tablist"
               aria-label="Audit display mode"
-              className="inline-flex items-center rounded-full border border-zinc-200/90 bg-zinc-100/80 p-0.5"
+              className="col-span-2 inline-flex w-full items-center rounded-full border border-zinc-200/90 bg-zinc-100/80 p-0.5 sm:w-auto"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={viewMode === 'forensic'}
                 onClick={() => onChangeViewMode('forensic')}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`flex-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:flex-none ${
                   viewMode === 'forensic'
                     ? 'bg-white text-[#111318] shadow-xs'
                     : 'text-zinc-500 hover:text-[#111318]'
@@ -673,7 +673,7 @@ function CreatorHeaderBar({
                 role="tab"
                 aria-selected={viewMode === 'brief'}
                 onClick={() => onChangeViewMode('brief')}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`flex-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:flex-none ${
                   viewMode === 'brief'
                     ? 'bg-white text-[#111318] shadow-xs'
                     : 'text-zinc-500 hover:text-[#111318]'
@@ -689,7 +689,7 @@ function CreatorHeaderBar({
           <button
             type="button"
             onClick={onOpenReceiptModal}
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border border-[#FF7A45]/30 bg-[#FF7A45]/[0.08] px-3.5 py-2 text-xs font-medium text-[#9A3412] transition-[background-color,border-color,transform] duration-150 hover:border-[#FF7A45]/50 hover:bg-[#FF7A45]/[0.15] active:scale-[0.985] sm:min-h-0"
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#FF7A45]/30 bg-[#FF7A45]/[0.08] px-3 py-1.5 text-xs font-medium text-[#9A3412] transition-[background-color,border-color,transform] duration-150 hover:border-[#FF7A45]/50 hover:bg-[#FF7A45]/[0.15] active:scale-[0.985] sm:min-h-0 sm:px-3.5 sm:py-2"
           >
             <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Share Card</span>
@@ -699,7 +699,7 @@ function CreatorHeaderBar({
             type="button"
             disabled={Boolean(exportingFormat)}
             onClick={() => handleExport('pdf')}
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border border-black/[0.10] bg-white px-3.5 py-2 text-xs font-medium text-[#111318] transition-[background-color,border-color,transform,opacity] duration-150 hover:bg-zinc-100 active:scale-[0.985] disabled:opacity-50 sm:min-h-0"
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-black/[0.10] bg-white px-3 py-1.5 text-xs font-medium text-[#111318] transition-[background-color,border-color,transform,opacity] duration-150 hover:bg-zinc-100 active:scale-[0.985] disabled:opacity-50 sm:min-h-0 sm:px-3.5 sm:py-2"
           >
             {exportingFormat === 'pdf' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-600" aria-hidden="true" />
@@ -713,7 +713,7 @@ function CreatorHeaderBar({
             type="button"
             disabled={Boolean(exportingFormat)}
             onClick={() => handleExport('csv')}
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-1 rounded-full border border-black/[0.10] bg-white px-3 py-2 text-xs font-medium text-zinc-700 transition-[background-color,border-color,transform,opacity] duration-150 hover:bg-zinc-100 hover:text-[#111318] active:scale-[0.985] disabled:opacity-50 sm:min-h-0"
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1 rounded-full border border-black/[0.10] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-[background-color,border-color,transform,opacity] duration-150 hover:bg-zinc-100 hover:text-[#111318] active:scale-[0.985] disabled:opacity-50 sm:min-h-0 sm:py-2"
           >
             {exportingFormat === 'csv' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-600" aria-hidden="true" />
@@ -731,7 +731,7 @@ function CreatorHeaderBar({
                 })
               }
               aria-pressed={isCreatorWatched}
-              className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] sm:min-h-0 ${
+              className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985] sm:min-h-0 sm:px-3.5 sm:py-2 ${
                 isCreatorWatched
                   ? 'border-[#111318] bg-[#111318] text-white hover:bg-zinc-800'
                   : 'border-black/[0.10] bg-white text-[#111318] hover:bg-zinc-100'
@@ -749,7 +749,7 @@ function CreatorHeaderBar({
             <button
               type="button"
               onClick={() => onSaveToCampaign(audit)}
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border border-black/[0.10] bg-white px-3.5 py-2 text-xs font-medium text-[#111318] transition-[background-color,border-color,transform] duration-150 hover:bg-zinc-100 active:scale-[0.985] sm:min-h-0"
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-black/[0.10] bg-white px-3 py-1.5 text-xs font-medium text-[#111318] transition-[background-color,border-color,transform] duration-150 hover:bg-zinc-100 active:scale-[0.985] sm:min-h-0 sm:px-3.5 sm:py-2"
             >
               <FolderPlus className="h-3.5 w-3.5 text-zinc-700" aria-hidden="true" />
               <span>Save to Campaign</span>
@@ -769,7 +769,7 @@ function CreatorHeaderBar({
                   target_excerpt: audit.videoTitle || audit.finalVerdict?.takeaway || '',
                 })
               }
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border border-black/[0.10] bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 transition-[background-color,border-color,transform] duration-150 hover:bg-zinc-100 hover:text-[#111318] active:scale-[0.985] sm:min-h-0"
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-black/[0.10] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-[background-color,border-color,transform] duration-150 hover:bg-zinc-100 hover:text-[#111318] active:scale-[0.985] sm:min-h-0 sm:px-3.5 sm:py-2"
             >
               <Flag className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
               <span>{overallDisputed ? 'Dispute logged' : 'Report / Dispute'}</span>
@@ -780,7 +780,7 @@ function CreatorHeaderBar({
             <button
               type="button"
               onClick={onCheckCredibility}
-              className="group/cred relative inline-flex min-h-[42px] shrink-0 items-center gap-1.5 overflow-hidden rounded-full border border-indigo-500/25 bg-indigo-500/[0.08] px-4 py-2 text-xs font-medium text-[#111318] transition-[background-color,border-color,transform] duration-150 hover:border-indigo-500/45 hover:bg-indigo-500/[0.14] active:scale-[0.985] sm:min-h-0"
+              className="group/cred relative inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border border-indigo-500/25 bg-indigo-500/[0.08] px-3 py-1.5 text-xs font-medium text-[#111318] transition-[background-color,border-color,transform] duration-150 hover:border-indigo-500/45 hover:bg-indigo-500/[0.14] active:scale-[0.985] sm:min-h-0 sm:px-4 sm:py-2"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
               <span>Creator Credibility →</span>
@@ -790,7 +790,7 @@ function CreatorHeaderBar({
           <button
             type="button"
             onClick={onNewAudit}
-            className="group/reset inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border border-zinc-200/90 bg-zinc-50/90 px-4 py-2 text-xs font-medium text-[#111318] transition-[background-color,border-color,transform] duration-150 hover:border-zinc-300 hover:bg-zinc-100 active:scale-[0.985] sm:min-h-0"
+            className="group/reset inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-zinc-200/90 bg-zinc-50/90 px-3 py-1.5 text-xs font-medium text-[#111318] transition-[background-color,border-color,transform] duration-150 hover:border-zinc-300 hover:bg-zinc-100 active:scale-[0.985] sm:min-h-0 sm:px-4 sm:py-2"
           >
             <RotateCcw className="h-3.5 w-3.5 transition-transform duration-500 ease-out group-hover/reset:-rotate-180" />
             <span>New Audit</span>
