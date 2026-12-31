@@ -232,34 +232,34 @@ def deduplicate_near_identical_frames(
 def compute_frame_sample_timestamps(
     duration: float,
     transcript_segments: Optional[List[Dict[str, Any]]] = None,
-    max_frames: int = 24,
-    hard_cap: int = 30,
+    max_frames: int = 12,
+    hard_cap: int = 16,
     low_speech: bool = False,
 ) -> List[float]:
     """
-    Adaptive frame sampling schedule:
+    CPU- & bandwidth-balanced adaptive frame sampling schedule:
     - Silent / Low-Speech (low_speech=True):
-        * duration <= 60s -> ~1 frame per 1 second, capped at 30 frames.
-        * duration > 60s  -> up to 30 frames evenly distributed.
+        * duration <= 60s -> ~1 frame per 4 seconds, capped at 16 frames.
+        * duration > 60s  -> up to 16 frames evenly distributed.
     - Short Videos with Speech (duration <= 60s):
-        * ~1 frame per 2 seconds (capped at 24), plus transcript-cue bonus frames within cap 24.
+        * ~1 frame per 5 seconds (capped at 12), plus transcript-cue bonus frames within cap 12.
     - Longer Videos with Speech (duration > 60s):
-        * evenly spaced + transcript-cue bonus frames, strictly capped at 24.
+        * evenly spaced + transcript-cue bonus frames, strictly capped at 12.
     """
     if duration <= 2.0:
         return []
 
     if low_speech:
-        cap = min(hard_cap, 30)
+        cap = min(hard_cap, 16)
         if duration <= 60.0:
-            base_count = min(cap, max(1, int(round(duration))))
+            base_count = min(cap, max(4, int(round(duration / 4.0))))
         else:
             base_count = cap
         cue_cap = cap
     else:
-        cap = min(max_frames, 24)
+        cap = min(max_frames, 12)
         if duration <= 60.0:
-            base_count = min(cap, max(6, int(round(duration / 2.0))))
+            base_count = min(cap, max(5, int(round(duration / 5.0))))
         else:
             base_count = cap
         cue_cap = cap
@@ -326,9 +326,9 @@ def _extract_video_keyframes(
             "-frames:v",
             "1",
             "-vf",
-            "scale='min(960,iw)':-2",
+            "scale='min(640,iw)':-2",
             "-q:v",
-            "4",
+            "5",
             str(out_path),
         ]
         rc, _, _ = _run_subprocess_safe(cmd, step_name=f"ffmpeg seek keyframe {idx}")
@@ -342,11 +342,12 @@ def _extract_video_keyframes(
         timestamps = compute_frame_sample_timestamps(
             effective_duration,
             transcript_segments=transcript_segments,
-            max_frames=24,
-            hard_cap=30,
+            max_frames=12,
+            hard_cap=16,
             low_speech=low_speech,
         )
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        # Keep FFmpeg worker concurrency at 2 so Render Free's shared vCPU never thrashes
+        with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda args: _seek_single_frame(*args), enumerate(timestamps, start=1)))
         for sec, p in zip(timestamps, results):
             if p is not None:
@@ -365,11 +366,11 @@ def _extract_video_keyframes(
             "-i",
             str(media_path),
             "-vf",
-            "scale='min(960,iw)':-2",
+            "scale='min(640,iw)':-2",
             "-frames:v",
             "3",
             "-q:v",
-            "4",
+            "5",
             str(frames_dir / "frame_%03d.jpg"),
         ]
         rc_fb, _, stderr_fb = _run_subprocess_safe(
@@ -390,7 +391,7 @@ def _extract_video_keyframes(
         mad_threshold=3.5,
         anchor_interval_sec=5.0,
     )
-    cap_limit = 30 if low_speech else 24
+    cap_limit = 16 if low_speech else 12
     return _sample_even_frames(deduped, limit=cap_limit)
 
 

@@ -486,7 +486,7 @@ def _run_audit_openai_compat_fallback(
                             top_p=1.0,
                             seed=42,
                             extra_headers=or_headers,
-                            timeout=8,
+                            timeout=5,
                             json_mode=True,
                         )
                         _circuit_record_success("OPENROUTER", "vision")
@@ -497,7 +497,7 @@ def _run_audit_openai_compat_fallback(
                         continue
 
             if nvidia_key and _circuit_is_eligible("NVIDIA", "vision", bypass_cooldown=bypass_vision):
-                vision_timeout = 8.5 if has_spoken_or_written_substance else 11.0
+                vision_timeout = 7.0 if has_spoken_or_written_substance else 8.5
                 for v_model in NVIDIA_VISION_MODELS:
                     try:
                         raw_text = _call_openai_compat_chat(
@@ -545,7 +545,7 @@ def _run_audit_openai_compat_fallback(
         text_candidates.append(("OPENROUTER", "text"))
     bypass_text = _all_circuits_cooling(text_candidates)
 
-    # Tertiary A: NVIDIA NIM Text fallback (reasoning enabled, max_tokens=4096, timeout=25)
+    # Tertiary A: NVIDIA NIM Text fallback (tightened from 25s -> 10s fast-fail)
     if nvidia_key and _circuit_is_eligible("NVIDIA", "text", bypass_cooldown=bypass_text):
         try:
             raw_text = _call_openai_compat_chat(
@@ -557,7 +557,7 @@ def _run_audit_openai_compat_fallback(
                 temperature=0.0,
                 top_p=1.0,
                 seed=42,
-                timeout=25,
+                timeout=10,
                 json_mode=True,
             )
             _circuit_record_success("NVIDIA", "text")
@@ -576,7 +576,7 @@ def _run_audit_openai_compat_fallback(
                 messages=_build_messages(False),
                 max_tokens=4096,
                 temperature=0.0,
-                timeout=6,
+                timeout=5,
             )
             _circuit_record_success("CLOUDFLARE", "text")
             return _parse_and_normalize(raw_text, f"cloudflare/{CLOUDFLARE_CHAT_MODEL}")
@@ -584,7 +584,7 @@ def _run_audit_openai_compat_fallback(
             _circuit_record_failure("CLOUDFLARE", "text", exc)
             logger.warning("Audit tertiary cloudflare/%s failed: %s", CLOUDFLARE_CHAT_MODEL, _sanitize_upstream_error(exc))
 
-    # Tertiary C: OpenRouter :free safety net (strict timeout=6)
+    # Tertiary C: OpenRouter :free safety net (strict timeout=5)
     if openrouter_key and _circuit_is_eligible("OPENROUTER", "text", bypass_cooldown=bypass_text):
         or_headers = {"HTTP-Referer": "https://verity.app", "X-Title": "Verity Auditor"}
         for or_model in OPENROUTER_FREE_MODELS:
@@ -599,7 +599,7 @@ def _run_audit_openai_compat_fallback(
                     top_p=1.0,
                     seed=42,
                     extra_headers=or_headers,
-                    timeout=6,
+                    timeout=5,
                     json_mode=True,
                 )
                 _circuit_record_success("OPENROUTER", "text")
@@ -613,8 +613,8 @@ def _run_audit_openai_compat_fallback(
 
 
 def _gemini_timeout_ms_for_model(_model_name: str) -> int:
-    """20-second HTTP timeout (20000ms) for Gemini multimodal audit calls with reasoning enabled."""
-    return 20_000
+    """12-second HTTP timeout (12000ms) for Gemini multimodal audit calls (fast failover)."""
+    return 12_000
 
 
 def _classify_gemini_error(exc: Exception) -> Tuple[str, str]:
@@ -997,9 +997,8 @@ Return ONLY valid JSON (no markdown code fences, no extra commentary) matching t
 
     try:
         try:
-            # Wait up to 6.0s for parallel multi-query Tavily search so recent events are grounded cleanly
-            # while skipping filename-only direct uploads immediately in 0ms.
-            prefetched_tavily = tavily_future.result(timeout=6.0)
+            # Wait up to 3.5s for parallel Tavily search so recent events are grounded without stalling start.
+            prefetched_tavily = tavily_future.result(timeout=3.5)
         except Exception:
             prefetched_tavily = ""
 
@@ -1020,7 +1019,7 @@ Return ONLY valid JSON (no markdown code fences, no extra commentary) matching t
                 return None
             if not prefetched_tavily:
                 try:
-                    prefetched_tavily = tavily_future.result(timeout=1.5)
+                    prefetched_tavily = tavily_future.result(timeout=0.8)
                 except Exception:
                     pass
             gemini_prompt = (
@@ -1030,15 +1029,15 @@ Return ONLY valid JSON (no markdown code fences, no extra commentary) matching t
             )
             contents[0] = gemini_prompt
             client = _get_genai_client(api_key)
-            gemini_deadline = time.monotonic() + 28.0
+            gemini_deadline = time.monotonic() + 18.0
             for active_model in candidate_models:
                 remaining_s = gemini_deadline - time.monotonic()
                 if remaining_s <= 0.2:
-                    last_ui_reason = "Gemini timeout (28.0s wall-clock budget exhausted)"
+                    last_ui_reason = "Gemini timeout (18.0s wall-clock budget exhausted)"
                     if last_exc is None:
                         last_exc = TimeoutError(last_ui_reason)
                     logger.warning(
-                        "[Gemini Failed] [GOOGLE_SIDE: Timeout] | model=%s | detail=28.0s wall-clock budget exhausted",
+                        "[Gemini Failed] [GOOGLE_SIDE: Timeout] | model=%s | detail=18.0s wall-clock budget exhausted",
                         active_model,
                     )
                     break
@@ -1046,7 +1045,7 @@ Return ONLY valid JSON (no markdown code fences, no extra commentary) matching t
                 use_thinking_budget = "3.5-flash-lite" not in active_model.lower()
                 timed_out = False
                 for _sub_attempt in range(2):
-                    call_budget_s = max(0.5, min(24.0, gemini_deadline - time.monotonic()))
+                    call_budget_s = max(0.5, min(12.0, gemini_deadline - time.monotonic()))
                     gem_pool = ThreadPoolExecutor(max_workers=1)
                     try:
                         gem_future = gem_pool.submit(
@@ -1138,35 +1137,81 @@ Return ONLY valid JSON (no markdown code fences, no extra commentary) matching t
                     )
             return None
 
-        # Vision / Multimodal audits ALWAYS try Gemini FIRST (3.5-flash-lite -> 3.8-flash),
-        # never touching NVIDIA NIM when Gemini is healthy.
+        # Vision / Multimodal audits ALWAYS try Gemini FIRST, and hedge-race fast Groq backup
+        # only if Gemini hasn't returned within 9.0s (zero extra backup calls when Gemini is fast).
+        ran_primary_hedge = False
         if has_vision_frames:
-            gemini_vision_audit = _try_gemini_models("vision")
-            if gemini_vision_audit is not None:
-                return gemini_vision_audit
+            hedge_pool = ThreadPoolExecutor(max_workers=2)
+            try:
+                fut_gem = hedge_pool.submit(_try_gemini_models, "vision")
+                try:
+                    gemini_vision_audit = fut_gem.result(timeout=9.0)
+                    if gemini_vision_audit is not None:
+                        return gemini_vision_audit
+                except TimeoutError:
+                    ran_primary_hedge = True
+                    logger.info("[Hedged Backup] Gemini >9.0s — racing Groq fallback in parallel")
+                    fut_hedge = hedge_pool.submit(
+                        _run_audit_openai_compat_fallback,
+                        prompt=prompt,
+                        video_title=video_title,
+                        creator_handle=creator_handle,
+                        transcript_segments=transcript_segments,
+                        frame_paths=sampled_frame_paths,
+                        total_seconds=max(1, total_seconds),
+                        total_label=total_label,
+                        fallback_creator=creator_handle,
+                        is_direct_upload=is_direct_upload,
+                        has_spoken_or_written_substance=has_spoken_or_written_substance,
+                        prefetched_tavily_notes=prefetched_tavily,
+                        progress_cb=progress_cb,
+                        run_primary=True,
+                        run_tertiary=False,
+                        prioritize_tool_finder=prioritize_tool_finder,
+                        caption=caption,
+                    )
+                    done_set, _ = wait({fut_gem, fut_hedge}, timeout=12.0, return_when=FIRST_COMPLETED)
+                    for d_fut in done_set:
+                        try:
+                            res = d_fut.result()
+                            if res is not None:
+                                return res
+                        except Exception:
+                            pass
+                    # If first finisher returned None, wait briefly for the other racer
+                    for rem_fut in ({fut_gem, fut_hedge} - done_set):
+                        try:
+                            res = rem_fut.result(timeout=10.0)
+                            if res is not None:
+                                return res
+                        except Exception:
+                            pass
+            finally:
+                hedge_pool.shutdown(wait=False, cancel_futures=True)
 
         # Next: Groq Vision (qwen/qwen3.8-27b, <= 3 images) -> OpenRouter -> NVIDIA NIM Vision (last resort)
-        # (Or for text-only audits: fast Groq Text primary)
-        primary_audit = _run_audit_openai_compat_fallback(
-            prompt=prompt,
-            video_title=video_title,
-            creator_handle=creator_handle,
-            transcript_segments=transcript_segments,
-            frame_paths=sampled_frame_paths,
-            total_seconds=max(1, total_seconds),
-            total_label=total_label,
-            fallback_creator=creator_handle,
-            is_direct_upload=is_direct_upload,
-            has_spoken_or_written_substance=has_spoken_or_written_substance,
-            prefetched_tavily_notes=prefetched_tavily,
-            progress_cb=progress_cb,
-            run_primary=True,
-            run_tertiary=False,
-            prioritize_tool_finder=prioritize_tool_finder,
-            caption=caption,
-        )
-        if primary_audit is not None:
-            return primary_audit
+        # (Skip if the hedged backup already ran concurrently above!)
+        if not ran_primary_hedge:
+            primary_audit = _run_audit_openai_compat_fallback(
+                prompt=prompt,
+                video_title=video_title,
+                creator_handle=creator_handle,
+                transcript_segments=transcript_segments,
+                frame_paths=sampled_frame_paths,
+                total_seconds=max(1, total_seconds),
+                total_label=total_label,
+                fallback_creator=creator_handle,
+                is_direct_upload=is_direct_upload,
+                has_spoken_or_written_substance=has_spoken_or_written_substance,
+                prefetched_tavily_notes=prefetched_tavily,
+                progress_cb=progress_cb,
+                run_primary=True,
+                run_tertiary=False,
+                prioritize_tool_finder=prioritize_tool_finder,
+                caption=caption,
+            )
+            if primary_audit is not None:
+                return primary_audit
 
         # For text-only audits, try Gemini backup before tertiary text providers
         if not has_vision_frames:

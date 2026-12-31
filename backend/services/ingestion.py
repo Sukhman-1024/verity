@@ -196,9 +196,9 @@ def _try_instagram_ytdlp(clean_url: str, job_dir: Path) -> Optional[Dict[str, An
         job_dir,
         for_download=True,
         format="best[height<=720][ext=mp4]/best[height<=720]/best",
-        socket_timeout=6,
-        retries=1,
-        fragment_retries=1,
+        socket_timeout=5,
+        retries=0,
+        fragment_retries=0,
         noplaylist=True,
         outtmpl=str(job_dir / "source.%(ext)s"),
     )
@@ -447,7 +447,7 @@ def run_instagram_engine(
     fallback_embed_meta: Optional[Dict[str, Any]] = None
     if ig_kind == "p" and shortcode:
         _report(30, "Downloading media stream...")
-        fast_embed = _try_instagram_embed(shortcode, job_dir, timeout=8)
+        fast_embed = _try_instagram_embed(shortcode, job_dir, timeout=6)
         if fast_embed:
             fallback_embed_meta = fast_embed
             if fast_embed["kind"] == "video":
@@ -1461,17 +1461,36 @@ def _fetch_youtube_player_response_metadata(video_id: str, timeout: float = 7.0)
         return {}
 
 
+def _is_ytdlp_bot_or_timeout_error(exc: Optional[Exception]) -> bool:
+    """Detect datacenter bot-blocks, rate limits, or network timeouts to skip redundant yt-dlp retries."""
+    if exc is None:
+        return False
+    msg = str(exc).lower()
+    markers = (
+        "sign in to confirm",
+        "not a bot",
+        "bot",
+        "429",
+        "too many requests",
+        "timed out",
+        "timeout",
+        "requested format is not available",
+        "http error 403",
+        "forbidden",
+    )
+    return any(m in msg for m in markers)
+
+
 def run_youtube_engine(
     url: str,
     job_dir: Path,
     progress_cb: ProgressCallback = None,
 ) -> Dict[str, Any]:
     """
-    Analyze a YouTube video or Short with a zero-MP4 fast path:
-    - 20%: Fetch metadata via yt-dlp (android/web client, socket_timeout=6, retries=1)
-    - 32%: Extract built-in captions (>80 chars) + storyboard sprite sheets (or thumbnail)
-    - 45% -> 65% -> 78%: Skip MP4/Whisper completely when captions + visual frames succeed;
-      otherwise download capped <=360p 90s clip and run parallel -ss keyframes + Groq Whisper.
+    Analyze a YouTube video or Short with parallel fast-path racing:
+    - Race lightweight HTTP (oEmbed + player_response + transcript) alongside yt-dlp (5s, 0 retries)
+    - Fast-exit as soon as valid captions + frames exist (~6-12s total) without waiting on blocked yt-dlp
+    - Skip redundant audio/video yt-dlp retries when datacenter bot-check / timeout is detected
     """
     progress_lock = threading.Lock()
     highest_pct = 0
@@ -1493,8 +1512,8 @@ def run_youtube_engine(
 
     base_ydl_opts = _build_ydl_opts(
         for_download=False,
-        socket_timeout=8,
-        retries=1,
+        socket_timeout=5,
+        retries=0,
         noplaylist=True,
         ignore_no_formats_error=True,
     )
@@ -1502,65 +1521,69 @@ def run_youtube_engine(
     _report(20, "Fetching YouTube metadata...")
     info: Dict[str, Any] = {}
     metadata_error: Optional[Exception] = None
-    try:
-        with yt_dlp.YoutubeDL(base_ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False) or {}
-    except Exception as exc:
-        metadata_error = exc
+    oembed_meta: Dict[str, str] = {}
+    player_meta: Dict[str, Any] = {}
+    prefetched_transcript: Tuple[Optional[List[Dict[str, Any]]], float] = (None, 0.0)
 
-    duration = float(info.get("duration") or 0)
+    def _run_ytdlp_meta() -> Dict[str, Any]:
+        with yt_dlp.YoutubeDL(base_ydl_opts) as ydl:
+            return ydl.extract_info(url, download=False) or {}
+
+    with ThreadPoolExecutor(max_workers=4) as yt_pool:
+        fut_ydl = yt_pool.submit(_run_ytdlp_meta)
+        fut_oembed = yt_pool.submit(fetch_youtube_oembed_metadata, video_id) if video_id else None
+        fut_player = yt_pool.submit(_fetch_youtube_player_response_metadata, video_id) if video_id else None
+        fut_transcript = yt_pool.submit(_fetch_youtube_transcript_fallback, video_id) if video_id else None
+
+        try:
+            info = fut_ydl.result(timeout=7.5) or {}
+        except Exception as exc:
+            metadata_error = exc
+
+        if fut_oembed is not None:
+            try:
+                oembed_meta = fut_oembed.result(timeout=3.0) or {}
+            except Exception:
+                oembed_meta = {}
+        if fut_player is not None:
+            try:
+                player_meta = fut_player.result(timeout=4.0) or {}
+            except Exception:
+                player_meta = {}
+        if fut_transcript is not None:
+            try:
+                prefetched_transcript = fut_transcript.result(timeout=4.0)
+            except Exception:
+                prefetched_transcript = (None, 0.0)
+
+    ytdlp_blocked = _is_ytdlp_bot_or_timeout_error(metadata_error)
+    duration = float(info.get("duration") or player_meta.get("length_seconds") or 0)
     raw_handle = (
         info.get("uploader_id")
         or info.get("channel")
         or info.get("uploader")
+        or oembed_meta.get("author_handle")
+        or oembed_meta.get("author_name")
+        or player_meta.get("author")
         or ""
     )
     raw_handle = str(raw_handle).strip()
-    video_title = (info.get("title") or "").strip()
-    description = (info.get("description") or "")[:3500]
-    thumbnail_url = info.get("thumbnail")
-
-    player_meta: Dict[str, Any] = {}
-    if video_id and (
-        metadata_error
-        or _is_generic_youtube_creator(raw_handle)
-        or not video_title
-        or not description.strip()
-        or duration <= 0
-        or not thumbnail_url
-    ):
-        oembed_meta = fetch_youtube_oembed_metadata(video_id)
-        if oembed_meta:
-            if _is_generic_youtube_creator(raw_handle):
-                raw_handle = (
-                    oembed_meta.get("author_handle")
-                    or oembed_meta.get("author_name")
-                    or raw_handle
-                )
-            if not video_title and oembed_meta.get("title"):
-                video_title = oembed_meta["title"]
-            if not thumbnail_url and oembed_meta.get("thumbnail_url"):
-                thumbnail_url = oembed_meta["thumbnail_url"]
-
-        if (
-            _is_generic_youtube_creator(raw_handle)
-            or not video_title
-            or not description.strip()
-            or duration <= 0
-            or not thumbnail_url
-        ):
-            player_meta = _fetch_youtube_player_response_metadata(video_id)
-            if player_meta:
-                if _is_generic_youtube_creator(raw_handle) and player_meta.get("author"):
-                    raw_handle = player_meta["author"]
-                if not video_title and player_meta.get("title"):
-                    video_title = player_meta["title"]
-                if not description.strip() and player_meta.get("short_description"):
-                    description = player_meta["short_description"][:3500]
-                if duration <= 0 and player_meta.get("length_seconds"):
-                    duration = float(player_meta["length_seconds"])
-                if not thumbnail_url and player_meta.get("thumbnail_url"):
-                    thumbnail_url = player_meta["thumbnail_url"]
+    video_title = (
+        info.get("title")
+        or oembed_meta.get("title")
+        or player_meta.get("title")
+        or ""
+    ).strip()
+    description = (
+        info.get("description")
+        or player_meta.get("short_description")
+        or ""
+    )[:3500]
+    thumbnail_url = (
+        info.get("thumbnail")
+        or oembed_meta.get("thumbnail_url")
+        or player_meta.get("thumbnail_url")
+    )
 
     if _is_generic_youtube_creator(raw_handle):
         creator_handle = "YouTube Creator"
@@ -1581,11 +1604,8 @@ def run_youtube_engine(
             caption_segments, caption_end_sec = _extract_captions_from_ytdlp_info(info)
         except Exception:
             caption_segments = None
-    if caption_segments is None and video_id:
-        try:
-            caption_segments, caption_end_sec = _fetch_youtube_transcript_fallback(video_id)
-        except Exception:
-            caption_segments = None
+    if caption_segments is None and prefetched_transcript[0]:
+        caption_segments, caption_end_sec = prefetched_transcript
 
     if caption_segments is None and player_meta.get("caption_tracks"):
         for track in player_meta["caption_tracks"]:
@@ -1593,7 +1613,7 @@ def run_youtube_engine(
             if not base_url:
                 continue
             try:
-                resp = _ig_http_get(base_url, timeout=6)
+                resp = _ig_http_get(base_url, timeout=5)
                 if getattr(resp, "status_code", 0) < 400 and resp.text:
                     segs, end_s = _parse_srv1_captions(resp.text)
                     if _is_valid_youtube_captions(segs):
@@ -1619,10 +1639,32 @@ def run_youtube_engine(
             "creator_handle": creator_handle,
             "video_title": video_title[:160],
             "caption": description,
-            "duration": duration or caption_end_sec or 1.0,
+            "duration": duration or caption_end_sec or 0.0,
             "frame_paths": visual_frames,
             "transcript_segments": caption_segments,
         }
+
+    # Fast-exit when Render's datacenter IP is already bot-blocked/timed out by YouTube:
+    # skips 40-70s of doomed audio-only and video yt-dlp retries, auditing metadata + thumbnail immediately.
+    if ytdlp_blocked:
+        logger.warning("YouTube yt-dlp metadata bot-blocked/timed out — skipping redundant download retries")
+        if visual_frames or description or video_title:
+            _report(65, "Analyzing available video metadata & captions...")
+            _report(78, "Preparing multimodal audit...")
+            fallback_segs = caption_segments or (
+                [{"timestamp": "00:00", "text": description[:1800], "isPromo": False}]
+                if description.strip()
+                else [{"timestamp": "00:00", "text": video_title, "isPromo": False}]
+            )
+            return {
+                "platform_label": platform_label,
+                "creator_handle": creator_handle,
+                "video_title": video_title[:160],
+                "caption": description,
+                "duration": duration or caption_end_sec or 0.0,
+                "frame_paths": visual_frames,
+                "transcript_segments": fallback_segs,
+            }
 
     # Audio-Only Fallback (bestaudio) when captions are missing/invalid but visual frames already exist
     if (
@@ -1634,9 +1676,9 @@ def run_youtube_engine(
             job_dir,
             for_download=True,
             format="bestaudio[ext=m4a]/bestaudio/worstaudio",
-            socket_timeout=8,
-            retries=1,
-            fragment_retries=1,
+            socket_timeout=5,
+            retries=0,
+            fragment_retries=0,
             noplaylist=True,
         )
         # Do not force mp4 container on audio-only stream
@@ -1661,7 +1703,7 @@ def run_youtube_engine(
                     "creator_handle": creator_handle,
                     "video_title": video_title[:160],
                     "caption": description,
-                    "duration": duration or 1.0,
+                    "duration": duration or 0.0,
                     "frame_paths": visual_frames,
                     "transcript_segments": transcript_segments,
                 }
@@ -1669,17 +1711,19 @@ def run_youtube_engine(
             logger.warning("YouTube audio-only fallback failed, trying video fallback: %s", exc)
             for leftover in job_dir.glob("source.*"):
                 leftover.unlink(missing_ok=True)
+            if _is_ytdlp_bot_or_timeout_error(exc):
+                ytdlp_blocked = True
 
-    # Low-Res Video Fallback ONLY when both storyboards and thumbnail failed (or audio-only failed)
+    # Low-Res Video Fallback ONLY when both storyboards and thumbnail failed (or audio-only failed without bot-block)
     yt_format = (
         "worstvideo[height>=240][ext=mp4]+worstaudio[ext=m4a]"
         "/best[height<=360][ext=mp4]/best[height<=360]"
     )
     yt_extra_opts: Dict[str, Any] = {
         "format": yt_format,
-        "socket_timeout": 8,
-        "retries": 1,
-        "fragment_retries": 1,
+        "socket_timeout": 5,
+        "retries": 0,
+        "fragment_retries": 0,
         "noplaylist": True,
     }
     range_fn = getattr(getattr(yt_dlp, "utils", None), "download_range_func", None)
@@ -1688,7 +1732,7 @@ def run_youtube_engine(
 
     dl_opts = _build_ydl_opts(job_dir, for_download=True, **yt_extra_opts)
 
-    if duration <= MAX_YOUTUBE_AUDIO_DURATION_SECONDS:
+    if not ytdlp_blocked and duration <= MAX_YOUTUBE_AUDIO_DURATION_SECONDS:
         try:
             _report(32, "Downloading capped media stream...")
             with yt_dlp.YoutubeDL(dl_opts) as ydl:

@@ -239,7 +239,8 @@ def analyze_video(
             "creatorHandle": resolved_creator_out,
             "title": str(video_title or ""),
             "videoTitle": str(video_title or ""),
-            "durationLabel": duration_label_override or _format_mm_ss(duration_seconds),
+            "durationLabel": duration_label_override
+            or ("Video" if (not is_non_video and duration_seconds <= 1.0) else _format_mm_ss(duration_seconds)),
             "durationSeconds": 0 if is_non_video else int(round(duration_seconds)),
             "is_video": not is_non_video,
             **({"content_type": extra_content_type} if extra_content_type else {}),
