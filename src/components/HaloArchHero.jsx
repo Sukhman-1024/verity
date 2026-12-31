@@ -2043,9 +2043,9 @@ export default function HaloArchHero({
           ref={navRef}
           className="relative px-4 pt-3.5 sm:px-8 sm:pt-4"
         >
-          <div className="relative flex min-h-[44px] w-full items-center justify-between gap-2 sm:gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
+          <div className="relative flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-2 gap-y-2.5 sm:gap-x-4 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-4">
             {/* Left: Consistent Serif Wordmark (white over twilight top sky, dark during initial paper build) */}
-            <div className="pointer-events-auto relative z-30 flex shrink-0 items-center md:justify-self-start">
+            <div className="pointer-events-auto relative z-30 order-1 flex shrink-0 items-center md:order-none md:justify-self-start">
               <button
                 type="button"
                 onClick={handleBrandClick}
@@ -2069,8 +2069,8 @@ export default function HaloArchHero({
               </button>
             </div>
 
-            {/* Center Quiet Low-Profile Glass Nav Capsule (Symmetric Grid Centered) */}
-            <div className="pointer-events-none hidden md:block md:justify-self-center">
+            {/* Center Quiet Low-Profile Glass Nav Capsule (Row 2 centered on mobile, Symmetric Grid Centered on desktop) */}
+            <div className="pointer-events-none order-3 flex w-full justify-center md:order-none md:w-auto md:justify-self-center">
               <nav
                 aria-label="Primary navigation"
                 className={`hah-nav flex items-center gap-0.5 whitespace-nowrap rounded-full p-1 text-[13px] font-medium tracking-[-0.01em] backdrop-blur-md transition-all duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
@@ -2139,8 +2139,8 @@ export default function HaloArchHero({
               </nav>
             </div>
 
-            {/* Right Slot: Mobile Actions + Account Controls */}
-            <div className="relative z-30 flex shrink-0 items-center justify-end md:justify-self-end">
+            {/* Right Slot: Account Controls */}
+            <div className="relative z-30 order-2 flex shrink-0 items-center justify-end md:order-none md:justify-self-end">
 
               <div
                 className={`pointer-events-auto flex items-center gap-1 transition-[transform,opacity] duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:gap-2.5 ${
@@ -2149,33 +2149,6 @@ export default function HaloArchHero({
                     : 'pointer-events-none translate-y-[18px] opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100'
                 }`}
               >
-                {/* Mobile quick Tool Finder + Verity Index (white over twilight top sky) */}
-                {onOpenToolFinder && (
-                  <button
-                    type="button"
-                    onClick={onOpenToolFinder}
-                    aria-label={toolFinderMode ? 'Exit Tool Finder' : 'Tool Finder'}
-                    aria-pressed={toolFinderMode}
-                    className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-all duration-150 active:scale-[0.985] sm:h-9 sm:px-3 sm:text-[12px] md:hidden ${
-                      toolFinderMode
-                        ? 'border border-white/[0.07] bg-white/[0.12] text-white'
-                        : 'bg-white/[0.12] text-white/95 backdrop-blur-md hover:bg-white/[0.18]'
-                    }`}
-                  >
-                    {toolFinderMode && (
-                      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                    )}
-                    <span>Tools</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onOpenCreatorsIndex?.('all')}
-                  className="inline-flex h-9 shrink-0 items-center whitespace-nowrap px-1 font-inter text-[11.5px] font-medium text-white/85 transition-colors hover:text-white sm:px-2 sm:text-[12px] md:hidden"
-                >
-                  Index
-                </button>
-
                 <AccountControls
                   userSession={userSession}
                   onSignOut={onSignOut}

@@ -361,7 +361,7 @@ export default function Header({
           : '-translate-y-full opacity-0 pointer-events-none'
       }`}
     >
-      <div className="relative mx-auto flex w-full max-w-[1380px] items-center justify-between gap-2 px-4 py-2.5 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-4">
+      <div className="relative mx-auto flex w-full max-w-[1380px] flex-wrap items-center justify-between gap-x-2 gap-y-2.5 px-4 py-2.5 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-4">
         {/* Left: Editorial Verity Wordmark */}
         <button
           type="button"
@@ -383,7 +383,7 @@ export default function Header({
               window.location.assign('/');
             }
           }}
-          className="flex shrink-0 cursor-pointer select-none items-center gap-2 transition-[opacity,transform] duration-150 hover:opacity-80 active:scale-[0.98] sm:gap-2.5 md:justify-self-start"
+          className="order-1 flex shrink-0 cursor-pointer select-none items-center gap-2 transition-[opacity,transform] duration-150 hover:opacity-80 active:scale-[0.98] sm:gap-2.5 md:order-none md:justify-self-start"
         >
           <img
             src="/verity-logo.png"
@@ -399,86 +399,70 @@ export default function Header({
           </span>
         </button>
 
-        {/* Center: Quiet Low-Profile Glass Nav Capsule (Symmetric Grid Centered) */}
-        <nav
-          aria-label="Primary navigation"
-          className={`hidden items-center gap-0.5 rounded-full p-1 backdrop-blur-md transition-all duration-200 md:flex md:justify-self-center ${
-            toolFinderMode
-              ? 'border border-white/[0.06] bg-[#18191D]/85'
-              : 'bg-white/85 shadow-[0_2px_12px_rgba(17,19,24,0.06),0_0_0_1px_rgba(17,19,24,0.05)]'
-          }`}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              if (toolFinderMode) onExitToolFinder?.();
-            }}
-            aria-pressed={!toolFinderMode}
-            className={`flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-all duration-150 active:scale-[0.985] ${
-              !toolFinderMode
-                ? 'bg-[#111318]/[0.08] text-[#111318]'
-                : 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100'
+        {/* Center: Quiet Low-Profile Glass Nav Capsule (Row 2 centered on mobile, Symmetric Grid Centered on desktop) */}
+        <div className="order-3 flex w-full justify-center md:order-none md:w-auto md:justify-self-center">
+          <nav
+            aria-label="Primary navigation"
+            className={`flex items-center gap-0.5 rounded-full p-1 backdrop-blur-md transition-all duration-200 ${
+              toolFinderMode
+                ? 'border border-white/[0.06] bg-[#18191D]/85'
+                : 'bg-white/85 shadow-[0_2px_12px_rgba(17,19,24,0.06),0_0_0_1px_rgba(17,19,24,0.05)]'
             }`}
           >
-            {!toolFinderMode ? (
-              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]" />
-            ) : null}
-            <span>Audit</span>
-          </button>
-          {onOpenToolFinder && (
             <button
               type="button"
               onClick={() => {
-                if (!toolFinderMode) onOpenToolFinder();
+                if (toolFinderMode) onExitToolFinder?.();
               }}
-              aria-pressed={toolFinderMode}
+              aria-pressed={!toolFinderMode}
               className={`flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-all duration-150 active:scale-[0.985] ${
-                toolFinderMode
-                  ? 'bg-white/[0.12] text-white'
-                  : 'text-zinc-600 hover:bg-black/[0.05] hover:text-[#111318]'
+                !toolFinderMode
+                  ? 'bg-[#111318]/[0.08] text-[#111318]'
+                  : 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100'
               }`}
             >
-              {toolFinderMode ? (
-                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)]" />
+              {!toolFinderMode ? (
+                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]" />
               ) : null}
-              <span>Tools</span>
+              <span>Audit</span>
             </button>
-          )}
-          {onOpenCreatorsIndex && (
-            <button
-              type="button"
-              onClick={onOpenCreatorsIndex}
-              className={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-colors duration-150 ${
-                toolFinderMode
-                  ? 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100'
-                  : 'text-zinc-600 hover:bg-black/[0.04] hover:text-[#111318]'
-              }`}
-            >
-              <span>Index</span>
-            </button>
-          )}
-        </nav>
+            {onOpenToolFinder && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!toolFinderMode) onOpenToolFinder();
+                }}
+                aria-pressed={toolFinderMode}
+                className={`flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-all duration-150 active:scale-[0.985] ${
+                  toolFinderMode
+                    ? 'bg-white/[0.12] text-white'
+                    : 'text-zinc-600 hover:bg-black/[0.05] hover:text-[#111318]'
+                }`}
+              >
+                {toolFinderMode ? (
+                  <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)]" />
+                ) : null}
+                <span>Tools</span>
+              </button>
+            )}
+            {onOpenCreatorsIndex && (
+              <button
+                type="button"
+                onClick={onOpenCreatorsIndex}
+                className={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-colors duration-150 ${
+                  toolFinderMode
+                    ? 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100'
+                    : 'text-zinc-600 hover:bg-black/[0.04] hover:text-[#111318]'
+                }`}
+              >
+                <span>Index</span>
+              </button>
+            )}
+          </nav>
+        </div>
 
-        {/* Right: Mobile Tool Finder + Account Controls */}
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2 md:justify-self-end">
-          {onOpenToolFinder && (
-            <button
-              type="button"
-              onClick={onOpenToolFinder}
-              aria-label={toolFinderMode ? 'Exit Tool Finder' : 'Tool Finder'}
-              aria-pressed={toolFinderMode}
-              className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-medium tracking-[-0.01em] transition-all duration-150 active:scale-[0.985] sm:h-9 sm:px-3 sm:text-[12px] md:hidden ${
-                toolFinderMode
-                  ? 'border border-white/[0.07] bg-white/[0.12] text-white'
-                  : 'bg-white/95 text-[#111318] shadow-[0_2px_10px_rgba(17,19,24,0.06),0_0_0_1px_rgba(17,19,24,0.05)]'
-              }`}
-            >
-              {toolFinderMode && (
-                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-              )}
-              <span>Tools</span>
-            </button>
-          )}
+        {/* Right: Account Controls */}
+        <div className="order-2 flex shrink-0 items-center gap-1 sm:gap-2 md:order-none md:justify-self-end">
           <AccountControls
             userSession={userSession}
             onSignOut={onSignOut}
