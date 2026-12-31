@@ -707,7 +707,11 @@ def audit_with_gemini(
     model_name = (os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip()
 
     total_seconds = 0 if is_non_video else max(1, int(round(duration_seconds or 1)))
-    total_label = total_label_override or _format_mm_ss(max(1, total_seconds))
+    total_label = total_label_override or (
+        "Video"
+        if (not is_non_video and float(duration_seconds or 0.0) <= 1.0)
+        else _format_mm_ss(max(1, total_seconds))
+    )
 
     today_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 

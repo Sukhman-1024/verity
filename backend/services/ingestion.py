@@ -1529,17 +1529,14 @@ def run_youtube_engine(
         with yt_dlp.YoutubeDL(base_ydl_opts) as ydl:
             return ydl.extract_info(url, download=False) or {}
 
-    with ThreadPoolExecutor(max_workers=4) as yt_pool:
+    yt_pool = ThreadPoolExecutor(max_workers=4)
+    try:
         fut_ydl = yt_pool.submit(_run_ytdlp_meta)
         fut_oembed = yt_pool.submit(fetch_youtube_oembed_metadata, video_id) if video_id else None
         fut_player = yt_pool.submit(_fetch_youtube_player_response_metadata, video_id) if video_id else None
         fut_transcript = yt_pool.submit(_fetch_youtube_transcript_fallback, video_id) if video_id else None
 
-        try:
-            info = fut_ydl.result(timeout=7.5) or {}
-        except Exception as exc:
-            metadata_error = exc
-
+        # Collect fast HTTP metadata first (~0.5-1.5s) before waiting briefly on yt-dlp
         if fut_oembed is not None:
             try:
                 oembed_meta = fut_oembed.result(timeout=3.0) or {}
@@ -1555,6 +1552,14 @@ def run_youtube_engine(
                 prefetched_transcript = fut_transcript.result(timeout=4.0)
             except Exception:
                 prefetched_transcript = (None, 0.0)
+
+        try:
+            info = fut_ydl.result(timeout=5.5) or {}
+        except Exception as exc:
+            metadata_error = exc
+    finally:
+        # Critical: never block on a stuck yt-dlp thread (with-block calls shutdown(wait=True)!)
+        yt_pool.shutdown(wait=False, cancel_futures=True)
 
     ytdlp_blocked = _is_ytdlp_bot_or_timeout_error(metadata_error)
     duration = float(info.get("duration") or player_meta.get("length_seconds") or 0)
