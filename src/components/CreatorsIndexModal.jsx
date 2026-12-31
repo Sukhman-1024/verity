@@ -824,6 +824,35 @@ function CreatorDossierBody({
   );
 }
 
+const CREATORS_CACHE_KEY = 'verity_creators_index_v1';
+const CREATORS_CACHE_TTL_MS = 10 * 60 * 1000;
+
+function readCachedCreators() {
+  try {
+    const raw = window.localStorage.getItem(CREATORS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed?.creators) || parsed.creators.length === 0) return null;
+    return {
+      creators: parsed.creators,
+      ts: Number(parsed.ts || 0),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedCreators(creators) {
+  try {
+    window.localStorage.setItem(
+      CREATORS_CACHE_KEY,
+      JSON.stringify({ ts: Date.now(), creators })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function CreatorsIndexModal({
   isOpen,
   onClose,
@@ -836,11 +865,12 @@ export default function CreatorsIndexModal({
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('credibility'); // 'credibility' | 'followers'
-  const [masterCreators, setMasterCreators] = useState([]);
+  const [masterCreators, setMasterCreators] = useState(() => readCachedCreators()?.creators || []);
   const [selectedKey, setSelectedKey] = useState(null);
   const [mobileExpandedKey, setMobileExpandedKey] = useState(null);
   const [copiedHandle, setCopiedHandle] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [slowLoad, setSlowLoad] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [error, setError] = useState(null);
 
@@ -886,9 +916,31 @@ export default function CreatorsIndexModal({
 
   useEffect(() => {
     if (!isOpen) return undefined;
+    const cached = readCachedCreators();
+    const isFresh =
+      refreshTick === 0 &&
+      cached &&
+      Date.now() - cached.ts < CREATORS_CACHE_TTL_MS;
+    if (cached && masterCreators.length === 0) {
+      setMasterCreators(cached.creators);
+    }
+    if (isFresh) {
+      setLoading(false);
+      setSlowLoad(false);
+      setError(null);
+      return undefined;
+    }
+
     const controller = new AbortController();
+    const slowTimer = window.setTimeout(() => {
+      if (!controller.signal.aborted) {
+        setSlowLoad(true);
+      }
+    }, 4000);
+
     const fetchMasterIndex = async () => {
       setLoading(true);
+      setSlowLoad(false);
       setError(null);
       try {
         const params = new URLSearchParams({
@@ -926,19 +978,23 @@ export default function CreatorsIndexModal({
             };
           });
         setMasterCreators(globallyRanked);
+        writeCachedCreators(globallyRanked);
       } catch (err) {
-        if (err?.name !== 'AbortError') {
+        if (err?.name !== 'AbortError' && (!cached || cached.creators.length === 0)) {
           setError(err?.message || 'Failed to fetch creators directory.');
         }
       } finally {
+        window.clearTimeout(slowTimer);
         if (!controller.signal.aborted) {
           setLoading(false);
+          setSlowLoad(false);
         }
       }
     };
 
     fetchMasterIndex();
     return () => {
+      window.clearTimeout(slowTimer);
       controller.abort();
     };
   }, [isOpen, refreshTick]);
@@ -1353,8 +1409,13 @@ export default function CreatorsIndexModal({
               className="custom-scrollbar flex-1 overflow-y-auto overscroll-contain py-2 pb-12 [mask-image:linear-gradient(to_bottom,black_0%,black_94%,transparent_100%)]"
             >
               {loading && masterCreators.length === 0 ? (
-                <div className="flex items-center justify-center py-24 font-inter text-sm text-zinc-500">
-                  Loading Verity Tech Index…
+                <div className="flex flex-col items-center justify-center gap-1.5 px-6 py-24 text-center font-inter text-sm text-zinc-500">
+                  <span>Loading Verity Tech Index…</span>
+                  {slowLoad && (
+                    <span className="text-xs text-zinc-400">
+                      Waking up server — first load can take ~20–30s.
+                    </span>
+                  )}
                 </div>
               ) : error ? (
                 <div className="mx-4 my-6 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
