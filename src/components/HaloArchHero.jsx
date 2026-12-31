@@ -2085,24 +2085,35 @@ export default function HaloArchHero({
               >
                 <button
                   type="button"
-                  onClick={() => onOpenCreatorsIndex?.('all')}
-                  className={`cursor-pointer rounded-full px-3.5 py-1.5 transition-colors duration-150 ${
-                    toolFinderMode
-                      ? 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100'
-                      : 'text-white/85 hover:bg-white/[0.12] hover:text-white'
+                  onClick={() => {
+                    if (toolFinderMode) onExitToolFinder?.();
+                  }}
+                  aria-pressed={!toolFinderMode}
+                  className={`flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 transition-all duration-150 active:scale-[0.985] ${
+                    !toolFinderMode
+                      ? 'bg-white/[0.20] text-white'
+                      : 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100'
                   }`}
                 >
-                  Verity Index
+                  {!toolFinderMode ? (
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)]"
+                    />
+                  ) : null}
+                  <span>Promotion Analyser</span>
                 </button>
                 {onOpenToolFinder && (
                   <button
                     type="button"
-                    onClick={onOpenToolFinder}
+                    onClick={() => {
+                      if (!toolFinderMode) onOpenToolFinder();
+                    }}
                     aria-pressed={toolFinderMode}
                     className={`flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 transition-all duration-150 active:scale-[0.985] ${
                       toolFinderMode
                         ? 'bg-white/[0.12] text-white'
-                        : 'text-white/95 hover:bg-white/[0.12] hover:text-white'
+                        : 'text-white/85 hover:bg-white/[0.12] hover:text-white'
                     }`}
                   >
                     {toolFinderMode ? (
@@ -2114,6 +2125,17 @@ export default function HaloArchHero({
                     <span>Tool Finder</span>
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => onOpenCreatorsIndex?.('all')}
+                  className={`cursor-pointer rounded-full px-3.5 py-1.5 transition-colors duration-150 ${
+                    toolFinderMode
+                      ? 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100'
+                      : 'text-white/85 hover:bg-white/[0.12] hover:text-white'
+                  }`}
+                >
+                  Verity Index
+                </button>
               </nav>
             </div>
 

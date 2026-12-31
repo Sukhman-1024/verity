@@ -408,23 +408,29 @@ export default function Header({
               : 'bg-white/85 shadow-[0_2px_12px_rgba(17,19,24,0.06),0_0_0_1px_rgba(17,19,24,0.05)]'
           }`}
         >
-          {onOpenCreatorsIndex && (
-            <button
-              type="button"
-              onClick={onOpenCreatorsIndex}
-              className={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-colors duration-150 ${
-                toolFinderMode
-                  ? 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100'
-                  : 'text-zinc-600 hover:bg-black/[0.04] hover:text-[#111318]'
-              }`}
-            >
-              <span>Verity Index</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (toolFinderMode) onExitToolFinder?.();
+            }}
+            aria-pressed={!toolFinderMode}
+            className={`flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-all duration-150 active:scale-[0.985] ${
+              !toolFinderMode
+                ? 'bg-[#111318]/[0.08] text-[#111318]'
+                : 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100'
+            }`}
+          >
+            {!toolFinderMode ? (
+              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]" />
+            ) : null}
+            <span>Promotion Analyser</span>
+          </button>
           {onOpenToolFinder && (
             <button
               type="button"
-              onClick={onOpenToolFinder}
+              onClick={() => {
+                if (!toolFinderMode) onOpenToolFinder();
+              }}
               aria-pressed={toolFinderMode}
               className={`flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-all duration-150 active:scale-[0.985] ${
                 toolFinderMode
@@ -436,6 +442,19 @@ export default function Header({
                 <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)]" />
               ) : null}
               <span>Tool Finder</span>
+            </button>
+          )}
+          {onOpenCreatorsIndex && (
+            <button
+              type="button"
+              onClick={onOpenCreatorsIndex}
+              className={`flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-colors duration-150 ${
+                toolFinderMode
+                  ? 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100'
+                  : 'text-zinc-600 hover:bg-black/[0.04] hover:text-[#111318]'
+              }`}
+            >
+              <span>Verity Index</span>
             </button>
           )}
         </nav>
