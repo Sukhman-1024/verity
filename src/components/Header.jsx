@@ -423,7 +423,7 @@ export default function Header({
             {!toolFinderMode ? (
               <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]" />
             ) : null}
-            <span>Promotion Analyser</span>
+            <span>Audit</span>
           </button>
           {onOpenToolFinder && (
             <button
@@ -441,7 +441,7 @@ export default function Header({
               {toolFinderMode ? (
                 <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)]" />
               ) : null}
-              <span>Tool Finder</span>
+              <span>Tools</span>
             </button>
           )}
           {onOpenCreatorsIndex && (
@@ -454,7 +454,7 @@ export default function Header({
                   : 'text-zinc-600 hover:bg-black/[0.04] hover:text-[#111318]'
               }`}
             >
-              <span>Verity Index</span>
+              <span>Index</span>
             </button>
           )}
         </nav>
@@ -476,7 +476,7 @@ export default function Header({
               {toolFinderMode && (
                 <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
               )}
-              <span>Tool Finder</span>
+              <span>Tools</span>
             </button>
           )}
           <AccountControls
