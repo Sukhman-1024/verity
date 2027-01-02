@@ -189,7 +189,7 @@ export async function submitAudit({
   } catch (err) {
     if (err instanceof TypeError) {
       throw new Error(
-        `Unable to reach the Verity backend at ${API_BASE_URL}. Make sure the FastAPI server is running.`
+        'Our server is waking up or temporarily unreachable. Please wait a few seconds and try again.'
       );
     }
     throw err;
@@ -227,7 +227,7 @@ export async function startBatchAudit(
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
     throw new Error(
-      `Unable to reach the Verity backend at ${API_BASE_URL}. Make sure the FastAPI server is running.`
+      'Our server is waking up or temporarily unreachable. Please wait a few seconds and try again.'
     );
   }
 
@@ -273,7 +273,7 @@ export async function pollBatchAudit(batchId, onProgress, { signal, intervalMs =
     } catch (err) {
       if (err?.name === 'AbortError') throw err;
       throw new Error(
-        `Unable to reach the Verity backend at ${API_BASE_URL}. Make sure the FastAPI server is running.`
+        'Our server is waking up or temporarily unreachable. Please wait a few seconds and try again.'
       );
     }
 
@@ -340,7 +340,7 @@ export async function sendFollowUpQuestion({
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
     throw new Error(
-      `Unable to reach the Verity backend at ${API_BASE_URL}. Make sure the FastAPI server is running.`
+      'Our server is waking up or temporarily unreachable. Please wait a few seconds and try again.'
     );
   }
 
@@ -600,7 +600,7 @@ export async function loginWithGoogle(credential) {
     });
   } catch {
     throw new Error(
-      `Unable to reach the Verity backend at ${API_BASE_URL}. Make sure the server is running.`
+      'Our server is waking up or temporarily unreachable. Please wait a few seconds and try again.'
     );
   }
   let payload = null;
